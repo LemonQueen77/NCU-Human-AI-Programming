@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单摆模拟器 · 人机协同实验 Week05 · 徐代祺 6108126026</title>
+<style>
+  :root{
+    --bg:#1a1a24;
+    --panel:rgba(255,255,255,.045);
+    --panel-brd:rgba(255,255,255,.09);
+    --txt:#dbe4f0;
+    --muted:#7d8aa0;
+    --accent:#5eead4;
+    --accent-dim:rgba(94,234,212,.16);
+    --ghost:#fbbf24;
+    --danger:#f87171;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #stage{display:block;width:100vw;height:100vh;cursor:grab}
+  #stage.dragging{cursor:grabbing}
+
+  /* ---------- 标题 ---------- */
+  .title{
+    position:fixed;left:22px;top:20px;pointer-events:none;
+    font-size:15px;letter-spacing:.14em;color:var(--muted);
+  }
+  .title b{display:block;font-size:22px;letter-spacing:.06em;color:var(--txt);font-weight:600;margin-top:5px}
+  .title span{color:var(--accent);font-size:12px;letter-spacing:.05em}
+
+  /* ---------- HUD 数据面板 ---------- */
+  .hud{
+    position:fixed;left:22px;bottom:20px;pointer-events:none;
+    display:grid;grid-template-columns:auto auto;gap:4px 14px;
+    font-size:12.5px;font-variant-numeric:tabular-nums;
+    background:var(--panel);border:1px solid var(--panel-brd);
+    border-radius:12px;padding:12px 16px;backdrop-filter:blur(8px);
+  }
+  .hud .k{color:var(--muted)}
+  .hud .v{text-align:right;color:var(--txt)}
+  .hud .v.hi{color:var(--accent)}
+
+  /* ---------- 控制面板 ---------- */
+  .panel{
+    position:fixed;right:20px;top:20px;width:300px;
+    background:var(--panel);border:1px solid var(--panel-brd);
+    border-radius:16px;padding:18px 18px 16px;backdrop-filter:blur(10px);
+    box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  .panel h2{
+    font-size:12px;font-weight:600;letter-spacing:.16em;color:var(--muted);
+    padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--panel-brd);
+  }
+  .row{margin-bottom:15px}
+  .row label{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:12.5px;margin-bottom:7px;
+  }
+  .row label em{font-style:normal;color:var(--accent);font-variant-numeric:tabular-nums;font-weight:600}
+  .row label i{font-style:normal;color:var(--muted);font-size:11px}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+    background:linear-gradient(90deg,var(--accent) 0%,var(--accent) var(--fill,50%),rgba(255,255,255,.12) var(--fill,50%));
+    outline:none;cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+    background:#0d1117;border:2px solid var(--accent);
+    box-shadow:0 0 10px rgba(94,234,212,.6);cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:12px;height:12px;border-radius:50%;background:#0d1117;
+    border:2px solid var(--accent);box-shadow:0 0 10px rgba(94,234,212,.6);cursor:pointer;
+  }
+  .btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:16px}
+  button{
+    font-family:inherit;font-size:12.5px;color:var(--txt);cursor:pointer;
+    background:rgba(255,255,255,.06);border:1px solid var(--panel-brd);
+    border-radius:9px;padding:9px 4px;transition:.16s;
+  }
+  button:hover{background:var(--accent-dim);border-color:var(--accent);color:var(--accent)}
+  button:active{transform:translateY(1px)}
+  button.wide{grid-column:1/-1}
+  .toggles{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+  .tg{
+    font-size:11.5px;padding:6px 10px;border-radius:20px;cursor:pointer;
+    border:1px solid var(--panel-brd);color:var(--muted);background:transparent;
+    transition:.16s;user-select:none;
+  }
+  .tg.on{color:var(--accent);border-color:var(--accent);background:var(--accent-dim)}
+  .hint{
+    margin-top:14px;padding-top:12px;border-top:1px solid var(--panel-brd);
+    font-size:11px;line-height:1.75;color:var(--muted);
+  }
+  .hint b{color:var(--txt);font-weight:600}
+  .foot{
+    position:fixed;right:20px;bottom:18px;font-size:11px;color:var(--muted);
+    letter-spacing:.06em;pointer-events:none;
+  }
+  @media (max-width:900px){
+    .panel{right:10px;top:auto;bottom:10px;left:10px;width:auto;max-height:47vh;overflow:auto}
+    .hud{display:none}
+    .title{left:14px;top:14px}
+    .title b{font-size:17px}
+    .foot{display:none}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<div class="title">
+  <span>人机协同实验 · WEEK 05 · 物理仿真</span>
+  <b>单摆模拟器</b>
+  <span>南昌大学 自动化 · 徐代祺 · 6108126026</span>
+</div>
+
+<div class="hud">
+  <div class="k">摆角 θ</div>        <div class="v hi" id="hTheta">45.0°</div>
+  <div class="k">角速度 ω</div>      <div class="v" id="hOmega">0.00 rad/s</div>
+  <div class="k">实测周期 T</div>    <div class="v" id="hTm">—</div>
+  <div class="k">小角近似 T₀</div>   <div class="v" id="hT0">—</div>
+  <div class="k">精确周期 T_ex</div>  <div class="v" id="hTex">—</div>
+  <div class="k">周期偏差</div>       <div class="v" id="hErr">—</div>
+  <div class="k">能量保持</div>       <div class="v" id="hE">100.0 %</div>
+  <div class="k">帧率</div>          <div class="v" id="hFps">— fps</div>
+</div>
+
+<div class="panel">
+  <h2>PARAMETERS &amp; CONTROLS</h2>
+
+  <div class="row">
+    <label><span>摆长 L</span> <em id="vL">200 px</em></label>
+    <input type="range" id="sL" min="100" max="400" step="5" value="200">
+  </div>
+
+  <div class="row">
+    <label><span>重力加速度 g</span> <em id="vG">9.8 m/s²</em></label>
+    <input type="range" id="sG" min="1" max="20" step="0.1" value="9.8">
+  </div>
+
+  <div class="row">
+    <label><span>初始摆角 θ₀</span> <em id="vA">45°</em></label>
+    <input type="range" id="sA" min="5" max="170" step="1" value="45">
+  </div>
+
+  <div class="row">
+    <label><span>阻尼 b</span> <em id="vD">0.00</em> <i>0 = 理想无耗散</i></label>
+    <input type="range" id="sD" min="0" max="0.5" step="0.01" value="0">
+  </div>
+
+  <div class="btns">
+    <button id="bPlay" class="wide">⏸ 暂停</button>
+    <button id="bReset">↺ 复位</button>
+    <button id="bRelease">⇤ 释放</button>
+    <button id="bShot">⤓ 导出</button>
+  </div>
+
+  <div class="toggles">
+    <span class="tg on" data-tg="trail">轨迹</span>
+    <span class="tg on" data-tg="ghost">简谐对比</span>
+    <span class="tg on" data-tg="env">包络</span>
+    <span class="tg on" data-tg="vec">速度矢量</span>
+  </div>
+
+  <div class="hint">
+    <b>操作</b>：拖拽摆球可手动拉开 → 松手释放；<br>
+    <b>空格</b> 暂停/继续 · <b>R</b> 复位 · <b>E</b> 导出 PNG
+  </div>
+</div>
+
+<div class="foot">Σ 纯原生 HTML5 Canvas · 无外部依赖 · requestAnimationFrame 驱动</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   *  一、画布与尺寸
+   * ========================================================== */
+  const cv  = document.getElementById('stage');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    cv.width  = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    cv.style.width  = W + 'px';
+    cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /* ============================================================
+   *  二、物理模型
+   *
+   *  单摆（无阻尼时）的运动微分方程：
+   *
+   *        θ''  =  -(g / L) · sin θ
+   *
+   *  其中 θ 为摆角(弧度)，L 为摆长(米)，g 为重力加速度。
+   *
+   *  ① 小角度（≤10°）时 sin θ ≈ θ，退化为简谐振动：
+   *        θ'' + (g/L)·θ = 0      →  周期 T₀ = 2π·√(L/g)
+   *  ② 精确非线性解的周期由完全椭圆积分给出：
+   *        T = 2π·√(L/g) / AGM(1, √(1-k²))，k = sin(θ₀/2)
+   *    AGM 为算术-几何平均迭代，在 θ₀=45° 时 T 比 T₀ 大约 4%。
+   *
+   *  积分方法：Velocity-Verlet（速度型辛欧拉），二阶精度、
+   *  长期能量漂移小，比朴素欧拉拉稳定得多。
+   * ========================================================== */
+
+  const PX_PER_M = 200;      // 像素 → 米 的换算基准（200 px ≡ 1 m）
+  const FIXED_H  = 1 / 240;  // 固定物理步长（秒）
+
+  const sim = {
+    L: 200,        // 摆长（像素）
+    g: 9.8,        // 重力加速度 (m/s²)
+    theta0: 45,    // 初始摆角（度）
+    damp: 0,       // 阻尼系数（1/s）
+    theta: 45 * Math.PI / 180,
+    omega: 0,
+    ghostTheta: 45 * Math.PI / 180,
+    ghostOmega: 0,
+    running: true,
+    t: 0
+  };
+
+  // 状态量：速度型辛欧拉
+  function accel(theta, omega) {
+    const Lm = sim.L / PX_PER_M;                       // 摆长换算成米
+    return -(sim.g / Lm) * Math.sin(theta) - sim.damp * omega;
+  }
+
+  function stepPhysics(h) {
+    // --- 真实单摆：非线性方程 ---
+    const a0 = accel(sim.theta, sim.omega);
+    sim.theta += sim.omega * h + 0.5 * a0 * h * h;
+    const a1 = accel(sim.theta, sim.omega);
+    sim.omega += 0.5 * (a0 + a1) * h;
+
+    // --- 简谐近似参考摆：θ'' + (g/L)θ = 0 ---
+    const Lm = sim.L / PX_PER_M;
+    const w0 = sim.g / Lm;
+    const b0 = -w0 * sim.ghostTheta - sim.damp * sim.ghostOmega;
+    sim.ghostTheta += sim.ghostOmega * h + 0.5 * b0 * h * h;
+    const b1 = -w0 * sim.ghostTheta - sim.damp * sim.ghostOmega;
+    sim.ghostOmega += 0.5 * (b0 + b1) * h;
+  }
+
+  // 算术-几何平均迭代 → 完全椭圆积分 K(k) → 精确非线性周期
+  function exactPeriod(theta0, Lpx, g) {
+    const k = Math.sin(theta0 / 2);
+    const kp = Math.sqrt(Math.max(0, 1 - k * k));
+    let a = 1, b = kp;
+    for (let i = 0; i < 24; i++) {
+      const na = (a + b) / 2;
+      b = Math.sqrt(a * b);
+      a = na;
+    }
+    const Lm = Lpx / PX_PER_M;
+    return 2 * Math.PI * Math.sqrt(Lm / g) / a;
+  }
+  const smallAnglePeriod = (Lpx, g) => 2 * Math.PI * Math.sqrt((Lpx / PX_PER_M) / g);
+
+  // 能量（单位质量）：动能 + 重力势能（最低点为零势能面）
+  function energy() {
+    const Lm = sim.L / PX_PER_M;
+    return 0.5 * Lm * Lm * sim.omega * sim.omega
+         + sim.g * Lm * (1 - Math.cos(sim.theta));
+  }
+  function energyRef(theta0) {
+    const Lm = sim.L / PX_PER_M;
+    return sim.g * Lm * (1 - Math.cos(theta0));
+  }
+
+  /* ============================================================
+   *  三、周期测量（过零计时）
+   * ========================================================== */
+  const meter = { lastCross: -1, periods: [], T: NaN };
+  function measurePeriod(theta, t) {
+    // 向上穿越零点：前一刻为负、此刻为正
+    if (theta > 0 && theta - sim.omega * FIXED_H <= 0) {
+      if (meter.lastCross >= 0) {
+        const p = t - meter.lastCross;
+        if (p > 0.05 && p < 20) {
+          meter.periods.push(p);
+          if (meter.periods.length > 6) meter.periods.shift();
+          meter.T = meter.periods.reduce((s, v) => s + v, 0) / meter.periods.length;
+        }
+      }
+      meter.lastCross = t;
+    }
+  }
+
+  /* ============================================================
+   *  四、绘制辅助
+   * ========================================================== */
+  const trail = [];             // 摆球轨迹点
+  const TRAIL_MAX = 140;
+
+  function pivotPoint() {
+    // 宽屏时给右侧控制面板留出空间，避免遮挡
+    const reserve = W > 900 ? 340 : 0;
+    const px = (W - reserve) / 2;
+    const py = Math.min(H * 0.22, 170);
+    return { x: px, y: py };
+  }
+
+  function bobPoint(theta, Lpx) {
+    const p = pivotPoint();
+    return { x: p.x + Lpx * Math.sin(theta), y: p.y + Lpx * Math.cos(theta) };
+  }
+
+  /* ============================================================
+   *  五、渲染
+   * ========================================================== */
+  function drawBackground() {
+    ctx.fillStyle = '#1a1a24';
+    ctx.fillRect(0, 0, W, H);
+
+    // 科技感网格
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.035)';
+    ctx.lineWidth = 1;
+    const step = 44;
+    ctx.beginPath();
+    for (let x = (W % step) / 2; x < W; x += step) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
+    for (let y = (H % step) / 2; y < H; y += step) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+    ctx.stroke();
+    ctx.restore();
+
+    // 底部辉光（营造纵深）
+    const grd = ctx.createRadialGradient(W / 2, H * 0.72, 0, W / 2, H * 0.72, Math.max(W, H) * 0.62);
+    grd.addColorStop(0, 'rgba(94,234,212,.055)');
+    grd.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawGuides(thetaMax) {
+    const p = pivotPoint();
+
+    // 平衡位置（竖直虚线）
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)';
+    ctx.setLineDash([5, 7]);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y - 24);
+    ctx.lineTo(p.x, p.y + sim.L + 40);
+    ctx.stroke();
+    ctx.restore();
+
+    // 摆幅包络（理论最大摆角两侧）
+    if (opts.env) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(94,234,212,.22)';
+      ctx.setLineDash([2, 6]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, sim.L, -Math.PI / 2 + thetaMax, -Math.PI / 2 - thetaMax);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawTrail() {
+    if (!opts.trail || trail.length < 2) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1], b = trail[i];
+      const t = i / trail.length;
+      ctx.strokeStyle = 'rgba(94,234,212,' + (t * 0.42).toFixed(3) + ')';
+      ctx.lineWidth = 0.6 + t * 2.4;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawRope(px, py, bx, by, color, width, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawGhost() {
+    if (!opts.ghost) return;
+    const p = pivotPoint();
+    const b = bobPoint(sim.ghostTheta, sim.L);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251,191,36,.42)';
+    ctx.setLineDash([3, 5]);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(251,191,36,.55)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, 9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBob(theta, px, py) {
+    const b = bobPoint(theta, sim.L);
+
+    // 摆杆
+    const rg = ctx.createLinearGradient(px, py, b.x, b.y);
+    rg.addColorStop(0, 'rgba(160,180,200,.85)');
+    rg.addColorStop(1, 'rgba(94,234,212,.55)');
+    ctx.save();
+    ctx.strokeStyle = rg;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(px, py);
+    ctx.lineTo(b.x, b.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // 摆球：微弱发光
+    const R = 13;
+    ctx.save();
+    ctx.shadowColor = 'rgba(94,234,212,.55)';
+    ctx.shadowBlur = 22;
+    const bg = ctx.createRadialGradient(b.x - R * .32, b.y - R * .38, R * .12, b.x, b.y, R);
+    bg.addColorStop(0, '#eafffb');
+    bg.addColorStop(.35, '#8ef0e0');
+    bg.addColorStop(.72, '#2fbfae');
+    bg.addColorStop(1, '#17786f');
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 摆球高光环
+    ctx.save();
+    ctx.strokeStyle = 'rgba(94,234,212,.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, R + 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 高光点
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    ctx.beginPath();
+    ctx.arc(b.x - R * .3, b.y - R * .34, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 速度矢量
+    if (opts.vec) {
+      const Lm = sim.L / PX_PER_M;
+      const v = Lm * sim.omega;                 // 线速度 (m/s)
+      const scale = 26;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(248,113,113,.85)';
+      ctx.fillStyle = 'rgba(248,113,113,.85)';
+      ctx.lineWidth = 1.6;
+      const vx = -Math.cos(theta) * v * scale * 10;
+      const vy =  Math.sin(theta) * v * scale * 10;
+      ctx.beginPath();
+      ctx.moveTo(b.x, b.y);
+      ctx.lineTo(b.x + vx, b.y + vy);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(b.x + vx, b.y + vy, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    return b;
+  }
+
+  function drawPivot() {
+    const p = pivotPoint();
+    ctx.save();
+    ctx.fillStyle = '#0f1116';
+    ctx.strokeStyle = 'rgba(160,180,200,.6)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAngleArc(theta) {
+    const p = pivotPoint();
+    const r = 58;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(94,234,212,.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + theta, theta < 0);
+    ctx.stroke();
+    // 角度数值
+    ctx.fillStyle = 'rgba(219,228,240,.75)';
+    ctx.font = '600 12px "Segoe UI","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((theta * 180 / Math.PI).toFixed(1) + '°', p.x + 74, p.y + 22);
+    ctx.restore();
+  }
+
+  /* ============================================================
+   *  六、主循环：requestAnimationFrame + 固定步长物理积分
+   * ========================================================== */
+  let last = performance.now();
+  let acc = 0;
+  let fps = 60, fpsT = performance.now(), fpsN = 0;
+
+  function frame(now) {
+    let dt = (now - last) / 1000;
+    last = now;
+    if (!(dt > 0)) dt = 0;        // 防御异常时间戳（负值/NaN）
+    if (dt > 0.05) dt = 0.05;      // 切标签页回来时避免"暴走"
+
+    // 固定步长积分，保证不同帧率下物理表现一致
+    acc += dt;
+    let guard = 0;
+    while (acc >= FIXED_H && guard < 60) {
+      if (sim.running) {
+        stepPhysics(FIXED_H);
+        sim.t += FIXED_H;
+        measurePeriod(sim.theta, sim.t);
+      }
+      acc -= FIXED_H;
+      guard++;
+    }
+
+    // 轨迹记录
+    const b = bobPoint(sim.theta, sim.L);
+    trail.push({ x: b.x, y: b.y });
+    if (trail.length > TRAIL_MAX) trail.shift();
+
+    // ---------- 绘制 ----------
+    const p = pivotPoint();
+    drawBackground();
+    drawGuides(Math.abs(sim.theta0) * Math.PI / 180);
+    drawTrail();
+    drawGhost();
+    drawAngleArc(sim.theta);
+    drawBob(sim.theta, p.x, p.y);
+    drawPivot();
+
+    // ---------- HUD ----------
+    fpsN++;
+    if (now - fpsT > 500) { fps = fpsN * 1000 / (now - fpsT); fpsT = now; fpsN = 0; }
+    updateHUD();
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  /* ============================================================
+   *  七、HUD 数值刷新
+   * ========================================================== */
+  const hTheta = document.getElementById('hTheta');
+  const hOmega = document.getElementById('hOmega');
+  const hTm    = document.getElementById('hTm');
+  const hT0    = document.getElementById('hT0');
+  const hTex   = document.getElementById('hTex');
+  const hErr   = document.getElementById('hErr');
+  const hE     = document.getElementById('hE');
+  const hFps   = document.getElementById('hFps');
+
+  const E0 = energyRef(sim.theta0 * Math.PI / 180);
+  function updateHUD() {
+    hTheta.textContent = (sim.theta * 180 / Math.PI).toFixed(1) + '°';
+    hOmega.textContent = sim.omega.toFixed(3) + ' rad/s';
+
+    const T0 = smallAnglePeriod(sim.L, sim.g);
+    const Tx = exactPeriod(sim.theta0 * Math.PI / 180, sim.L, sim.g);
+    hT0.textContent  = T0.toFixed(3) + ' s';
+    hTex.textContent = Tx.toFixed(3) + ' s';
+
+    if (!isNaN(meter.T)) {
+      hTm.textContent = meter.T.toFixed(3) + ' s';
+      const err = (meter.T - Tx) / Tx * 100;
+      hErr.textContent = (err >= 0 ? '+' : '') + err.toFixed(2) + ' %';
+      hErr.style.color = Math.abs(err) < 1.5 ? '#5eead4' : '#fbbf24';
+    } else {
+      hTm.textContent = '测量中…';
+      hErr.textContent = '—';
+    }
+
+    const er = E0 > 0 ? energy() / E0 * 100 : 100;
+    hE.textContent = er.toFixed(1) + ' %';
+    hE.style.color = (er > 99 && er < 101) ? '#5eead4' : (er > 98 ? '#fbbf24' : '#f87171');
+
+    hFps.textContent = fps.toFixed(0) + ' fps';
+  }
+
+  /* ============================================================
+   *  八、交互
+   * ========================================================== */
+  const opts = { trail: true, ghost: true, env: true, vec: true };
+
+  // --- 滑块 ---
+  function bindRange(id, outId, fmt, onChange) {
+    const s = document.getElementById(id);
+    const o = document.getElementById(outId);
+    function paint() {
+      const pct = (s.value - s.min) / (s.max - s.min) * 100;
+      s.style.setProperty('--fill', pct + '%');
+      o.textContent = fmt(parseFloat(s.value));
+    }
+    s.addEventListener('input', function () {
+      paint();
+      onChange(parseFloat(s.value));
+    });
+    paint();
+    return s;
+  }
+
+  bindRange('sL', 'vL', v => v + ' px', v => { sim.L = v; });
+  bindRange('sG', 'vG', v => v.toFixed(1) + ' m/s²', v => { sim.g = v; });
+  bindRange('sA', 'vA', v => v + '°', v => { sim.theta0 = v; });
+  bindRange('sD', 'vD', v => v.toFixed(2), v => { sim.damp = v; });
+
+  // --- 按钮 ---
+  const bPlay = document.getElementById('bPlay');
+  bPlay.addEventListener('click', function () {
+    sim.running = !sim.running;
+    bPlay.textContent = sim.running ? '⏸ 暂停' : '▶ 继续';
+  });
+
+  function reset() {
+    sim.theta = sim.theta0 * Math.PI / 180;
+    sim.omega = 0;
+    sim.ghostTheta = sim.theta;
+    sim.ghostOmega = 0;
+    sim.t = 0;
+    trail.length = 0;
+    meter.lastCross = -1;
+    meter.periods.length = 0;
+    meter.T = NaN;
+    sim.running = true;
+    bPlay.textContent = '⏸ 暂停';
+  }
+  document.getElementById('bReset').addEventListener('click', reset);
+  document.getElementById('bRelease').addEventListener('click', function () {
+    sim.theta = sim.theta0 * Math.PI / 180;
+    sim.omega = 0;
+  });
+  document.getElementById('bShot').addEventListener('click', function () {
+    const a = document.createElement('a');
+    a.download = 'pendulum_' + Date.now() + '.png';
+    a.href = cv.toDataURL('image/png');
+    a.click();
+  });
+
+  // --- 开关 ---
+  document.querySelectorAll('.tg').forEach(function (el) {
+    el.addEventListener('click', function () {
+      const k = el.dataset.tg;
+      opts[k] = !opts[k];
+      el.classList.toggle('on', opts[k]);
+    });
+  });
+
+  // --- 拖拽摆球：手动拉开后松手释放 ---
+  let dragging = false;
+  function pointerAngle(ev) {
+    const p = pivotPoint();
+    const r = cv.getBoundingClientRect();
+    const mx = ev.clientX - r.left, my = ev.clientY - r.top;
+    return Math.atan2(mx - p.x, p.y - my);
+  }
+  cv.addEventListener('pointerdown', function (ev) {
+    const b = bobPoint(sim.theta, sim.L);
+    const r = cv.getBoundingClientRect();
+    const dx = ev.clientX - r.left - b.x, dy = ev.clientY - r.top - b.y;
+    if (Math.hypot(dx, dy) < 26) {
+      dragging = true;
+      cv.classList.add('dragging');
+      cv.setPointerCapture(ev.pointerId);
+    }
+  });
+  cv.addEventListener('pointermove', function (ev) {
+    if (!dragging) return;
+    sim.theta = pointerAngle(ev);
+    sim.omega = 0;
+    sim.ghostTheta = sim.theta;
+    sim.ghostOmega = 0;
+  });
+  function endDrag(ev) {
+    if (!dragging) return;
+    dragging = false;
+    cv.classList.remove('dragging');
+    try { cv.releasePointerCapture(ev.pointerId); } catch (e) {}
+  }
+  cv.addEventListener('pointerup', endDrag);
+  cv.addEventListener('pointercancel', endDrag);
+
+  // --- 键盘 ---
+  window.addEventListener('keydown', function (ev) {
+    if (ev.code === 'Space') { ev.preventDefault(); bPlay.click(); }
+    else if (ev.key === 'r' || ev.key === 'R') { reset(); }
+    else if (ev.key === 'e' || ev.key === 'E') { document.getElementById('bShot').click(); }
+  });
+
+  // 初始状态：L=200px, g=9.8, θ₀=45°
+  reset();
+})();
+</script>
+</body>
+</html>
