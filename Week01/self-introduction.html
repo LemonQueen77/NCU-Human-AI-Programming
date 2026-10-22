@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>徐代祺 · 个人自我介绍</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    min-height: 100vh;
+    color: #7a4a58;
+    background: linear-gradient(135deg, #ffd9e8 0%, #ffeaf2 30%, #fff0f6 55%, #ffd6e7 80%, #ffc4dd 100%);
+    background-attachment: fixed;
+    overflow-x: hidden;
+    padding: 40px 20px 80px;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ---------- 顶部头像区 ---------- */
+  .hero {
+    text-align: center;
+    margin-bottom: 40px;
+    opacity: 0;
+    transform: translateY(40px);
+    animation: fadeUp 1s ease forwards;
+  }
+
+  .avatar {
+    width: 140px;
+    height: 140px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #ff9ec4, #ff7fb0);
+    border: 6px solid #fff;
+    box-shadow: 0 12px 30px rgba(255, 127, 176, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 60px;
+    animation: float 4s ease-in-out infinite;
+  }
+
+  .hero h1 {
+    font-size: 42px;
+    letter-spacing: 6px;
+    color: #e8578f;
+    text-shadow: 0 3px 12px rgba(255, 158, 196, 0.6);
+  }
+
+  .hero .tagline {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 8px 24px;
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 999px;
+    font-size: 15px;
+    color: #d46a94;
+    box-shadow: 0 6px 16px rgba(255, 158, 196, 0.35);
+  }
+
+  /* ---------- 卡片 ---------- */
+  .card {
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 26px;
+    padding: 30px 34px;
+    margin-bottom: 28px;
+    box-shadow: 0 14px 34px rgba(255, 143, 186, 0.22);
+    position: relative;
+    opacity: 0;
+    transform: translateY(50px);
+    animation: fadeUp 0.9s ease forwards;
+    transition: transform 0.35s ease, box-shadow 0.35s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 22px 44px rgba(255, 143, 186, 0.35);
+  }
+
+  .card:nth-of-type(1) { animation-delay: 0.2s; }
+  .card:nth-of-type(2) { animation-delay: 0.4s; }
+  .card:nth-of-type(3) { animation-delay: 0.6s; }
+  .card:nth-of-type(4) { animation-delay: 0.8s; }
+
+  .card h2 {
+    font-size: 22px;
+    color: #e8578f;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card h2::before {
+    content: "";
+    width: 8px;
+    height: 24px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #ff9ec4, #ff6fa5);
+    box-shadow: 0 4px 10px rgba(255, 111, 165, 0.5);
+  }
+
+  .card p {
+    font-size: 16.5px;
+    line-height: 1.9;
+    color: #8b5b6a;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+  }
+
+  .info-item {
+    background: linear-gradient(135deg, rgba(255, 214, 231, 0.75), rgba(255, 240, 246, 0.75));
+    border: 1px dashed #ffb3d0;
+    border-radius: 18px;
+    padding: 18px 20px;
+    transition: transform 0.3s ease;
+  }
+
+  .info-item:hover {
+    transform: translateY(-4px) scale(1.02);
+  }
+
+  .info-item .label {
+    font-size: 13px;
+    color: #e08aae;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+
+  .info-item .value {
+    font-size: 21px;
+    font-weight: 700;
+    color: #d9568b;
+  }
+
+  .hobby-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 6px;
+  }
+
+  .hobby-tags span {
+    padding: 9px 20px;
+    background: linear-gradient(135deg, #ff9ec4, #ff7fb0);
+    color: #fff;
+    border-radius: 999px;
+    font-size: 15px;
+    box-shadow: 0 8px 18px rgba(255, 127, 176, 0.4);
+    animation: float 3.5s ease-in-out infinite;
+  }
+
+  .hobby-tags span:nth-child(2) { animation-delay: 0.5s; }
+  .hobby-tags span:nth-child(3) { animation-delay: 1s; }
+  .hobby-tags span:nth-child(4) { animation-delay: 1.5s; }
+
+  /* ---------- Hello Kitty 装饰 ---------- */
+  .kitty {
+    position: fixed;
+    z-index: 1;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 8px 14px rgba(255, 130, 175, 0.4));
+    animation: float 5s ease-in-out infinite;
+  }
+
+  .kitty svg { display: block; }
+
+  .k1 { top: 8%;  left: 4%;  animation-delay: 0s;   transform: rotate(-12deg); }
+  .k2 { top: 20%; right: 5%; animation-delay: 0.8s; transform: rotate(10deg); }
+  .k3 { bottom: 14%; left: 6%; animation-delay: 1.6s; transform: rotate(8deg); }
+  .k4 { bottom: 8%; right: 7%; animation-delay: 2.4s; transform: rotate(-8deg); }
+  .k5 { top: 52%; left: 2%;  animation-delay: 1.2s; transform: rotate(6deg) scale(0.75); }
+  .k6 { top: 40%; right: 2%; animation-delay: 2s;   transform: rotate(-6deg) scale(0.75); }
+
+  .bow {
+    position: fixed;
+    z-index: 1;
+    pointer-events: none;
+    font-size: 30px;
+    opacity: 0.75;
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .b1 { top: 30%; left: 9%;  animation-delay: 0.4s; }
+  .b2 { top: 65%; right: 10%; animation-delay: 1.4s; }
+  .b3 { top: 12%; right: 26%; animation-delay: 2.2s; font-size: 22px; }
+  .b4 { bottom: 26%; left: 24%; animation-delay: 3s; font-size: 22px; }
+
+  /* ---------- 飘落爱心 ---------- */
+  .heart {
+    position: fixed;
+    top: -40px;
+    font-size: 20px;
+    color: rgba(255, 130, 175, 0.55);
+    z-index: 0;
+    pointer-events: none;
+    animation: fall linear infinite;
+  }
+
+  .heart:nth-child(1)  { left: 8%;  animation-duration: 11s; animation-delay: 0s; }
+  .heart:nth-child(2)  { left: 22%; animation-duration: 14s; animation-delay: 2s; font-size: 15px; }
+  .heart:nth-child(3)  { left: 38%; animation-duration: 12s; animation-delay: 4s; }
+  .heart:nth-child(4)  { left: 55%; animation-duration: 16s; animation-delay: 1s; font-size: 17px; }
+  .heart:nth-child(5)  { left: 70%; animation-duration: 13s; animation-delay: 3s; }
+  .heart:nth-child(6)  { left: 86%; animation-duration: 15s; animation-delay: 5s; font-size: 14px; }
+  .heart:nth-child(7)  { left: 48%; animation-duration: 17s; animation-delay: 6s; }
+  .heart:nth-child(8)  { left: 94%; animation-duration: 12s; animation-delay: 7s; }
+
+  /* ---------- 动画 ---------- */
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50%      { transform: translateY(-16px) rotate(6deg); }
+  }
+
+  .k1 { animation-name: floatA; }
+  .k2 { animation-name: floatB; }
+  .k3 { animation-name: floatA; }
+  .k4 { animation-name: floatB; }
+
+  @keyframes floatA {
+    0%, 100% { transform: translateY(0) rotate(-12deg); }
+    50%      { transform: translateY(-18px) rotate(-4deg); }
+  }
+
+  @keyframes floatB {
+    0%, 100% { transform: translateY(0) rotate(10deg); }
+    50%      { transform: translateY(-18px) rotate(3deg); }
+  }
+
+  @keyframes fall {
+    0%   { transform: translateY(-40px) rotate(0deg); opacity: 0; }
+    10%  { opacity: 1; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+  }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    text-align: center;
+    margin-top: 36px;
+    font-size: 14px;
+    color: #d99ab2;
+    opacity: 0;
+    animation: fadeUp 1s ease 1.2s forwards;
+  }
+
+  /* ---------- 响应式 ---------- */
+  @media (max-width: 640px) {
+    .hero h1 { font-size: 32px; }
+    .card { padding: 24px 22px; }
+    .k5, .k6, .b3, .b4 { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+    .card, .hero, footer { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 飘落爱心 -->
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+<span class="heart">&#10084;</span>
+
+<!-- Hello Kitty 装饰 -->
+<div class="kitty k1">
+  <svg width="88" height="88" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="70" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="50" cy="55" rx="34" ry="30" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <circle cx="38" cy="50" r="3.5" fill="#4a3a40"/>
+    <circle cx="62" cy="50" r="3.5" fill="#4a3a40"/>
+    <ellipse cx="50" cy="58" rx="4" ry="3" fill="#f6b3cd"/>
+    <path d="M50 61 q-6 7 -13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 61 q6 7 13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M28 44 h-12 M28 50 h-13 M28 56 h-12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M72 44 h12 M72 50 h13 M72 56 h12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <g>
+      <circle cx="70" cy="34" r="7" fill="#ff6fa5"/>
+      <circle cx="84" cy="34" r="7" fill="#ff6fa5"/>
+      <circle cx="77" cy="34" r="5" fill="#ffd0e2"/>
+    </g>
+  </svg>
+</div>
+
+<div class="kitty k2">
+  <svg width="76" height="76" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="70" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="50" cy="55" rx="34" ry="30" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <circle cx="38" cy="50" r="3.5" fill="#4a3a40"/>
+    <circle cx="62" cy="50" r="3.5" fill="#4a3a40"/>
+    <ellipse cx="50" cy="58" rx="4" ry="3" fill="#f6b3cd"/>
+    <path d="M50 61 q-6 7 -13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 61 q6 7 13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M28 44 h-12 M28 50 h-13 M28 56 h-12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M72 44 h12 M72 50 h13 M72 56 h12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <g>
+      <circle cx="28" cy="34" r="7" fill="#ff8fb5"/>
+      <circle cx="14" cy="34" r="7" fill="#ff8fb5"/>
+      <circle cx="21" cy="34" r="5" fill="#ffdce9"/>
+    </g>
+  </svg>
+</div>
+
+<div class="kitty k3">
+  <svg width="80" height="80" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="70" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="50" cy="55" rx="34" ry="30" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <circle cx="38" cy="50" r="3.5" fill="#4a3a40"/>
+    <circle cx="62" cy="50" r="3.5" fill="#4a3a40"/>
+    <ellipse cx="50" cy="58" rx="4" ry="3" fill="#f6b3cd"/>
+    <path d="M50 61 q-6 7 -13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 61 q6 7 13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M28 44 h-12 M28 50 h-13 M28 56 h-12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M72 44 h12 M72 50 h13 M72 56 h12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <g>
+      <circle cx="70" cy="34" r="7" fill="#ff6fa5"/>
+      <circle cx="84" cy="34" r="7" fill="#ff6fa5"/>
+      <circle cx="77" cy="34" r="5" fill="#ffd0e2"/>
+    </g>
+  </svg>
+</div>
+
+<div class="kitty k4">
+  <svg width="72" height="72" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="70" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="50" cy="55" rx="34" ry="30" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <circle cx="38" cy="50" r="3.5" fill="#4a3a40"/>
+    <circle cx="62" cy="50" r="3.5" fill="#4a3a40"/>
+    <ellipse cx="50" cy="58" rx="4" ry="3" fill="#f6b3cd"/>
+    <path d="M50 61 q-6 7 -13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 61 q6 7 13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M28 44 h-12 M28 50 h-13 M28 56 h-12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M72 44 h12 M72 50 h13 M72 56 h12" stroke="#d9c4cc" stroke-width="1.6" stroke-linecap="round"/>
+    <g>
+      <circle cx="28" cy="34" r="7" fill="#ff8fb5"/>
+      <circle cx="14" cy="34" r="7" fill="#ff8fb5"/>
+      <circle cx="21" cy="34" r="5" fill="#ffdce9"/>
+    </g>
+  </svg>
+</div>
+
+<div class="kitty k5">
+  <svg width="60" height="60" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="70" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="50" cy="55" rx="34" ry="30" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <circle cx="38" cy="50" r="3.5" fill="#4a3a40"/>
+    <circle cx="62" cy="50" r="3.5" fill="#4a3a40"/>
+    <ellipse cx="50" cy="58" rx="4" ry="3" fill="#f6b3cd"/>
+    <path d="M50 61 q-6 7 -13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 61 q6 7 13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <g>
+      <circle cx="70" cy="34" r="7" fill="#ff6fa5"/>
+      <circle cx="84" cy="34" r="7" fill="#ff6fa5"/>
+      <circle cx="77" cy="34" r="5" fill="#ffd0e2"/>
+    </g>
+  </svg>
+</div>
+
+<div class="kitty k6">
+  <svg width="60" height="60" viewBox="0 0 100 100">
+    <ellipse cx="30" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="70" cy="18" rx="9" ry="14" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <ellipse cx="50" cy="55" rx="34" ry="30" fill="#fff" stroke="#f7a8c4" stroke-width="3"/>
+    <circle cx="38" cy="50" r="3.5" fill="#4a3a40"/>
+    <circle cx="62" cy="50" r="3.5" fill="#4a3a40"/>
+    <ellipse cx="50" cy="58" rx="4" ry="3" fill="#f6b3cd"/>
+    <path d="M50 61 q-6 7 -13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <path d="M50 61 q6 7 13 5" fill="none" stroke="#e88bae" stroke-width="2" stroke-linecap="round"/>
+    <g>
+      <circle cx="28" cy="34" r="7" fill="#ff8fb5"/>
+      <circle cx="14" cy="34" r="7" fill="#ff8fb5"/>
+      <circle cx="21" cy="34" r="5" fill="#ffdce9"/>
+    </g>
+  </svg>
+</div>
+
+<span class="bow b1">&#127871;</span>
+<span class="bow b2">&#127871;</span>
+<span class="bow b3">&#10084;</span>
+<span class="bow b4">&#10084;</span>
+
+<main class="container">
+
+  <section class="hero">
+    <div class="avatar">&#128144;</div>
+    <h1>徐代祺</h1>
+    <div class="tagline">南昌大学 · 电子信息类 · 大一新生</div>
+  </section>
+
+  <section class="card">
+    <h2>基本信息</h2>
+    <div class="info-grid">
+      <div class="info-item">
+        <div class="label">姓 名</div>
+        <div class="value">徐代祺</div>
+      </div>
+      <div class="info-item">
+        <div class="label">专 业</div>
+        <div class="value">自动化</div>
+      </div>
+      <div class="info-item">
+        <div class="label">院 校</div>
+        <div class="value">南昌大学</div>
+      </div>
+      <div class="info-item">
+        <div class="label">年 级</div>
+        <div class="value">大一新生</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>个人简介</h2>
+    <p>
+      嗨，大家好！我是<strong>徐代祺</strong>，来自<strong>南昌大学</strong>，是一名
+      <strong>电子信息类</strong>专业的大一新生，主修方向为<strong>自动化</strong>。
+      初入大学校园，我对电子、控制与智能系统的世界充满好奇，正努力夯实数理与编程基础，
+      期待在理论与实践的结合中不断探索、快速成长。
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>专业方向</h2>
+    <p>
+      自动化是一门融合了控制理论、电子技术、计算机科学与人工智能的交叉学科。
+      我希望在未来的学习中，逐步掌握电路设计、程序开发与智能控制的核心技能，
+      把课堂上的知识转化成能真正解决问题的作品。
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>兴趣爱好</h2>
+    <p>课余时间，我最喜欢用镜头记录生活，再把点滴片段剪辑成属于自己的故事。</p>
+    <div class="hobby-tags">
+      <span>&#128247; 摄影</span>
+      <span>&#9986;&#65039; 剪辑</span>
+      <span>&#127916; 视频创作</span>
+      <span>&#10024; 记录生活</span>
+    </div>
+  </section>
+
+  <footer>
+    &#10084; 徐代祺 · 个人自我介绍 &#10084;
+  </footer>
+
+</main>
+
+</body>
+</html>

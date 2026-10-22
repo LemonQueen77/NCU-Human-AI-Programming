@@ -1,0 +1,175 @@
+# ============================================================
+#  南昌大学 · 人机协同实验 · 个人作品集主仓库
+#  .gitignore —— 告诉 Git 哪些文件"不要上传"
+#  类比：搬家打包行李时，先把「不能带的杂物」列一张清单
+# ============================================================
+
+# ---------- 操作系统自动生成的垃圾文件 ----------
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+.AppleDouble
+.Spotlight-V100
+.Trashes
+ehthumbs_vista.db
+
+# ---------- 编辑器 / IDE / 个人配置（属于"我的习惯"，不是作品） ----------
+.vscode/
+.idea/
+.vs/
+*.code-workspace
+*.swp
+*.swo
+*.bak
+*.tmp
+*.temp
+*~
+.history/
+.idea_modules/
+*.orig
+*.rej
+
+# ---------- 编译产物：C / C++ 的二进制文件 ----------
+# 这些文件由编译器自动生成，体积大、不可读、且换台电脑就失效，
+# 属于「可再生资源」，提交上去只会让仓库变胖，没有意义。
+*.exe
+*.exe.manifest
+*.obj
+*.o
+*.obj
+*.pdb
+*.ilk
+*.idb
+*.map
+*.exp
+*.lib
+*.dll
+*.so
+*.dylib
+*.a
+*.out
+*.gch
+*.pch
+*.dep
+*.tlog
+*.idb
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+Debug/
+Release/
+x64/
+x86/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+makefile
+*.mk
+
+# ---------- 日志 / 缓存 / 临时数据 ----------
+*.log
+logs/
+.cache/
+.temp/
+tmp/
+temp/
+*.pid
+*.seed
+
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+Pipfile.lock
+poetry.lock
+
+# ---------- Node / 前端 ----------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+dist/
+build/
+out/
+.vite/
+.parcel-cache/
+*.tsbuildinfo
+
+# ---------- LaTeX / 论文排版中间文件 ----------
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.lot
+*.nav
+*.out
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.bcf
+*.run.xml
+latexmk.out
+
+# ---------- MATLAB / Octave / 数据与模型文件 ----------
+*.asv
+*.mat
+mex/
+mex64/
+slprj/
+*.slx.bak
+
+# ---------- Unity / Unreal 等游戏引擎缓存 ----------
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+MemoryCaptures/
+
+# ---------- 敏感信息：绝不能上传 ----------
+*.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+secrets.json
+id_rsa
+id_rsa.pub
+*.password
+*.token
+
+# ---------- 系统大文件（防止误传导致仓库超限） ----------
+*.zip
+*.rar
+*.7z
+*.iso
+*.dmg
+*.mp4
+*.psd
+*.ai
+*.sketch

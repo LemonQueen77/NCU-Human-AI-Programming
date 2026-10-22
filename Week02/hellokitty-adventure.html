@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hello Kitty 森林大冒险</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 30%, #2b2b46 0%, #141420 70%, #0b0b12 100%);
+    font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  }
+  #wrap {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    max-width: 96vw;
+    max-height: 94vh;
+    border-radius: 18px;
+    box-shadow: 0 0 60px rgba(255, 150, 200, 0.35), 0 20px 60px rgba(0, 0, 0, 0.6);
+  }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="game" width="960" height="600"></canvas></div>
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width;
+  var H = canvas.height;
+
+  var GY = 520;
+  var GH = 80;
+  var DOORH = 82;
+
+  var levels = [
+    {
+      name: "花园小径",
+      start: { x: 40, y: 440 },
+      solids: [
+        { x: 0, y: 520, w: 380, h: 80, grass: true },
+        { x: 510, y: 520, w: 130, h: 80, grass: true },
+        { x: 770, y: 520, w: 190, h: 80, grass: true },
+        { x: 240, y: 435, w: 110, h: 18, grass: false }
+      ],
+      lava: [{ x: 380, y: 520, w: 130, h: 80 }],
+      swamp: [{ x: 640, y: 520, w: 130, h: 80 }],
+      water: [{ x: 540, y: 512, w: 90, h: 12 }],
+      door: { x: 868, y: 438, w: 64, h: 82 },
+      gems: [{ x: 295, y: 405 }, { x: 560, y: 485 }, { x: 120, y: 485 }]
+    },
+    {
+      name: "熔岩阶梯",
+      start: { x: 40, y: 440 },
+      solids: [
+        { x: 0, y: 520, w: 320, h: 80, grass: true },
+        { x: 450, y: 520, w: 110, h: 80, grass: true },
+        { x: 690, y: 520, w: 120, h: 80, grass: true },
+        { x: 880, y: 520, w: 80, h: 80, grass: true },
+        { x: 250, y: 435, w: 100, h: 18, grass: false },
+        { x: 600, y: 440, w: 110, h: 18, grass: false }
+      ],
+      lava: [{ x: 320, y: 520, w: 130, h: 80 }, { x: 810, y: 520, w: 70, h: 80 }],
+      swamp: [{ x: 560, y: 520, w: 130, h: 80 }],
+      water: [{ x: 470, y: 512, w: 70, h: 12 }],
+      door: { x: 882, y: 438, w: 64, h: 82 },
+      gems: [{ x: 295, y: 405 }, { x: 655, y: 410 }, { x: 120, y: 485 }, { x: 740, y: 485 }]
+    },
+    {
+      name: "沼泽迷踪",
+      start: { x: 40, y: 440 },
+      solids: [
+        { x: 0, y: 520, w: 250, h: 80, grass: true },
+        { x: 380, y: 520, w: 90, h: 80, grass: true },
+        { x: 560, y: 520, w: 90, h: 80, grass: true },
+        { x: 770, y: 520, w: 190, h: 80, grass: true },
+        { x: 290, y: 435, w: 110, h: 18, grass: false },
+        { x: 600, y: 430, w: 100, h: 18, grass: false }
+      ],
+      lava: [{ x: 250, y: 520, w: 130, h: 80 }, { x: 650, y: 520, w: 120, h: 80 }],
+      swamp: [{ x: 470, y: 520, w: 90, h: 80 }],
+      water: [{ x: 800, y: 512, w: 90, h: 12 }],
+      door: { x: 868, y: 438, w: 64, h: 82 },
+      gems: [{ x: 300, y: 405 }, { x: 645, y: 400 }, { x: 160, y: 485 }, { x: 600, y: 485 }]
+    },
+    {
+      name: "危险地带",
+      start: { x: 40, y: 440 },
+      solids: [
+        { x: 0, y: 520, w: 200, h: 80, grass: true },
+        { x: 330, y: 520, w: 80, h: 80, grass: true },
+        { x: 540, y: 520, w: 80, h: 80, grass: true },
+        { x: 750, y: 520, w: 210, h: 80, grass: true },
+        { x: 210, y: 435, w: 100, h: 18, grass: false },
+        { x: 440, y: 420, w: 100, h: 18, grass: false },
+        { x: 630, y: 430, w: 100, h: 18, grass: false }
+      ],
+      lava: [{ x: 200, y: 520, w: 130, h: 80 }, { x: 620, y: 520, w: 130, h: 80 }],
+      swamp: [{ x: 410, y: 520, w: 130, h: 80 }],
+      water: [{ x: 760, y: 512, w: 80, h: 12 }],
+      door: { x: 870, y: 438, w: 64, h: 82 },
+      gems: [{ x: 260, y: 405 }, { x: 490, y: 388 }, { x: 680, y: 400 }, { x: 90, y: 485 }, { x: 580, y: 485 }]
+    },
+    {
+      name: "终极挑战",
+      start: { x: 40, y: 440 },
+      solids: [
+        { x: 0, y: 520, w: 160, h: 80, grass: true },
+        { x: 290, y: 520, w: 70, h: 80, grass: true },
+        { x: 490, y: 520, w: 70, h: 80, grass: true },
+        { x: 690, y: 520, w: 70, h: 80, grass: true },
+        { x: 880, y: 520, w: 80, h: 80, grass: true },
+        { x: 180, y: 435, w: 100, h: 18, grass: false },
+        { x: 580, y: 430, w: 100, h: 18, grass: false }
+      ],
+      lava: [{ x: 160, y: 520, w: 130, h: 80 }, { x: 560, y: 520, w: 130, h: 80 }],
+      swamp: [{ x: 360, y: 520, w: 130, h: 80 }, { x: 760, y: 520, w: 120, h: 80 }],
+      water: [{ x: 900, y: 512, w: 50, h: 12 }],
+      door: { x: 884, y: 438, w: 64, h: 82 },
+      gems: [{ x: 230, y: 405 }, { x: 630, y: 400 }, { x: 330, y: 485 }, { x: 90, y: 485 }, { x: 720, y: 485 }]
+    }
+  ];
+
+  var state = "title";
+  var currentLevel = 0;
+  var unlocked = 0;
+  var completed = [];
+  var deathReason = "";
+  var elapsed = 0;
+  var bestTimes = [];
+
+  var solids = [];
+  var lavas = [];
+  var swamps = [];
+  var waters = [];
+  var door = { x: 0, y: 0, w: 0, h: 0 };
+  var gems = [];
+  var gemsTotal = 0;
+  var gemsCollected = 0;
+
+  var keys = {};
+  var audioCtx = null;
+  var musicGain = null;
+  var musicOn = true;
+  var started = false;
+  var noteIndex = 0;
+  var nextNoteTime = 0;
+
+  var player = { x: 40, y: 440, w: 44, h: 56, vx: 0, vy: 0, onGround: false, facing: 1, walk: 0 };
+  var petals = [];
+  var particles = [];
+
+  function rand(a, b) { return a + Math.random() * (b - a); }
+
+  try {
+    var savedU = localStorage.getItem("kitty_unlocked");
+    if (savedU !== null) unlocked = Math.max(0, Math.min(parseInt(savedU, 10) || 0, levels.length - 1));
+    var savedC = localStorage.getItem("kitty_completed");
+    if (savedC) completed = savedC.split(",").map(function (n) { return parseInt(n, 10); });
+  } catch (e) {}
+  function saveProgress() {
+    try {
+      localStorage.setItem("kitty_unlocked", String(unlocked));
+      localStorage.setItem("kitty_completed", completed.join(","));
+    } catch (e) {}
+  }
+
+  function loadLevel(i) {
+    currentLevel = i;
+    var L = levels[i];
+    solids = L.solids;
+    lavas = L.lava;
+    swamps = L.swamp;
+    waters = L.water;
+    door = L.door;
+    gems = [];
+    for (var k = 0; k < L.gems.length; k++) {
+      gems.push({ x: L.gems[k].x, y: L.gems[k].y, taken: false, t: Math.random() * 6 });
+    }
+    gemsTotal = L.gems.length;
+    gemsCollected = 0;
+    player.x = L.start.x;
+    player.y = L.start.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.facing = 1;
+    player.onGround = false;
+    player.walk = 0;
+    particles = [];
+    elapsed = 0;
+    deathReason = "";
+  }
+
+  function startLevel(i) {
+    loadLevel(i);
+    state = "playing";
+    ensureAudio();
+  }
+
+  function retryLevel() {
+    loadLevel(currentLevel);
+    state = "playing";
+    ensureAudio();
+  }
+
+  function nextLevel() {
+    if (currentLevel < levels.length - 1) {
+      startLevel(currentLevel + 1);
+    } else {
+      state = "complete";
+    }
+  }
+
+  function die(reason) {
+    if (state !== "playing") return;
+    state = "dead";
+    deathReason = reason;
+    spawnParticles(player.x + player.w / 2, player.y + player.h / 2, 200);
+  }
+
+  function doWin() {
+    if (state !== "playing") return;
+    state = "win";
+    if (completed.indexOf(currentLevel) < 0) completed.push(currentLevel);
+    if (currentLevel + 1 > unlocked) unlocked = Math.min(currentLevel + 1, levels.length - 1);
+    if (!bestTimes[currentLevel] || elapsed < bestTimes[currentLevel]) bestTimes[currentLevel] = elapsed;
+    saveProgress();
+  }
+
+  function ensureAudio() {
+    if (started) {
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return;
+    }
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      musicGain = audioCtx.createGain();
+      musicGain.gain.value = musicOn ? 0.5 : 0.0;
+      musicGain.connect(audioCtx.destination);
+      started = true;
+      nextNoteTime = audioCtx.currentTime + 0.1;
+      setInterval(scheduleLoop, 60);
+      scheduleLoop();
+    } catch (e) { started = false; }
+  }
+
+  function playTone(freq, time, dur, type, vol, detune) {
+    if (!audioCtx) return;
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    if (detune) o.detune.value = detune;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vol, time + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    o.connect(g);
+    g.connect(musicGain);
+    o.start(time);
+    o.stop(time + dur + 0.05);
+  }
+
+  var N = {
+    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+    C6: 1046.50
+  };
+  var melody = [
+    N.E5, N.G5, N.A5, N.G5, N.E5, N.D5, N.C5, 0,
+    N.D5, N.E5, N.G5, N.E5, N.D5, N.C5, 0, 0,
+    N.A5, N.G5, N.E5, N.G5, N.A5, N.C6, N.A5, N.G5,
+    N.E5, N.D5, N.E5, N.G5, N.C5, 0, 0, 0
+  ];
+  var bassLine = [N.C4, 0, 0, 0, N.G4, 0, 0, 0, N.A4, 0, 0, 0, N.F4, 0, 0, 0];
+
+  function scheduleLoop() {
+    if (!audioCtx) return;
+    var beat = 0.42;
+    while (nextNoteTime < audioCtx.currentTime + 0.35) {
+      var f = melody[noteIndex % melody.length];
+      var b = bassLine[noteIndex % bassLine.length];
+      if (f) {
+        playTone(f, nextNoteTime, 0.55, "sine", 0.16, -4);
+        playTone(f * 2, nextNoteTime, 0.35, "sine", 0.03, 0);
+      }
+      if (b) playTone(b / 2, nextNoteTime, 0.9, "triangle", 0.07, 0);
+      nextNoteTime += beat;
+      noteIndex++;
+    }
+  }
+
+  function toggleMusic() {
+    musicOn = !musicOn;
+    if (musicGain) musicGain.gain.value = musicOn ? 0.5 : 0.0;
+  }
+
+  function chipLayout() {
+    var n = levels.length;
+    var cw = 108, ch = 66, gap = 16;
+    var total = n * cw + (n - 1) * gap;
+    var sx = (W - total) / 2;
+    var y = 322;
+    var arr = [];
+    for (var i = 0; i < n; i++) arr.push({ x: sx + i * (cw + gap), y: y, w: cw, h: ch, index: i });
+    return arr;
+  }
+
+  function handleAction(stateName, code) {
+    if (stateName === "title") {
+      if (code >= "Digit1" && code <= "Digit9") {
+        var idx = parseInt(code.slice(5), 10) - 1;
+        if (idx >= 0 && idx < levels.length && idx <= unlocked) { startLevel(idx); return true; }
+      }
+      if (code === "Space" || code === "Enter" || code === "ArrowUp") { startLevel(unlocked); return true; }
+    } else if (stateName === "playing") {
+      if (code === "Escape") { state = "title"; return true; }
+    } else if (stateName === "dead") {
+      if (code === "Space" || code === "Enter" || code === "KeyR" || code === "ArrowUp") { retryLevel(); return true; }
+      if (code === "Escape" || code === "Backspace") { state = "title"; return true; }
+    } else if (stateName === "win") {
+      if (code === "Space" || code === "Enter" || code === "ArrowUp") { nextLevel(); return true; }
+      if (code === "KeyR") { retryLevel(); return true; }
+      if (code === "Escape" || code === "Backspace") { state = "title"; return true; }
+    } else if (stateName === "complete") {
+      if (code === "Space" || code === "Enter" || code === "Escape" || code === "Backspace") { state = "title"; return true; }
+    }
+    return false;
+  }
+
+  window.addEventListener("keydown", function (e) {
+    var code = e.code;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].indexOf(code) >= 0) e.preventDefault();
+    keys[code] = true;
+    if (code === "KeyM") toggleMusic();
+    handleAction(state, code);
+  }, { passive: false });
+
+  window.addEventListener("keyup", function (e) { keys[e.code] = false; });
+  window.addEventListener("blur", function () { keys = {}; });
+
+  canvas.addEventListener("pointerdown", function (e) {
+    ensureAudio();
+    if (state === "title") {
+      var rect = canvas.getBoundingClientRect();
+      var mx = (e.clientX - rect.left) * (W / rect.width);
+      var my = (e.clientY - rect.top) * (H / rect.height);
+      var chips = chipLayout();
+      for (var i = 0; i < chips.length; i++) {
+        var c = chips[i];
+        if (mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h && c.index <= unlocked) {
+          startLevel(c.index);
+          return;
+        }
+      }
+      startLevel(unlocked);
+    } else if (state === "dead") retryLevel();
+    else if (state === "win") nextLevel();
+    else if (state === "complete") state = "title";
+  });
+
+  function aabb(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function circleRect(cx, cy, r, s) {
+    var nx = Math.max(s.x, Math.min(cx, s.x + s.w));
+    var ny = Math.max(s.y, Math.min(cy, s.y + s.h));
+    var dx = cx - nx, dy = cy - ny;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  function update(dt) {
+    var p = player;
+    var left = keys["ArrowLeft"];
+    var right = keys["ArrowRight"];
+    var up = keys["ArrowUp"];
+    var down = keys["ArrowDown"];
+
+    var accel = 0.85;
+    var maxSpeed = 5.2;
+
+    if (left && !right) { p.vx -= accel * dt; p.facing = -1; }
+    else if (right && !left) { p.vx += accel * dt; p.facing = 1; }
+    else { p.vx *= Math.pow(0.80, dt); }
+
+    if (p.vx > maxSpeed) p.vx = maxSpeed;
+    if (p.vx < -maxSpeed) p.vx = -maxSpeed;
+    if (Math.abs(p.vx) < 0.05) p.vx = 0;
+
+    if (up && p.onGround) { p.vy = -16; p.onGround = false; }
+
+    var grav = 0.9;
+    if (down && !p.onGround) grav += 0.85;
+    p.vy += grav * dt;
+    if (p.vy > 19) p.vy = 19;
+
+    if (Math.abs(p.vx) > 0.4 && p.onGround) p.walk += Math.abs(p.vx) * 0.08 * dt;
+    else p.walk += 0.05 * dt;
+
+    p.x += p.vx * dt;
+    for (var i = 0; i < solids.length; i++) {
+      var s = solids[i];
+      if (aabb(p, s)) {
+        if (p.vx > 0) p.x = s.x - p.w;
+        else if (p.vx < 0) p.x = s.x + s.w;
+        p.vx = 0;
+      }
+    }
+    if (p.x < 0) { p.x = 0; p.vx = 0; }
+    if (p.x + p.w > W) { p.x = W - p.w; p.vx = 0; }
+
+    p.y += p.vy * dt;
+    p.onGround = false;
+    for (var j = 0; j < solids.length; j++) {
+      var s2 = solids[j];
+      if (aabb(p, s2)) {
+        if (p.vy > 0) { p.y = s2.y - p.h; p.vy = 0; p.onGround = true; }
+        else if (p.vy < 0) { p.y = s2.y + s2.h; p.vy = 0; }
+      }
+    }
+
+    for (var li = 0; li < lavas.length; li++) {
+      if (aabb(p, lavas[li])) { die("岩浆"); return; }
+    }
+    for (var si = 0; si < swamps.length; si++) {
+      if (aabb(p, swamps[si])) { die("沼泽"); return; }
+    }
+
+    for (var k = 0; k < gems.length; k++) {
+      var g = gems[k];
+      if (g.taken) continue;
+      g.t += dt * 0.06;
+      if (circleRect(g.x, g.y, 22, p)) {
+        g.taken = true;
+        gemsCollected++;
+        spawnParticles(g.x, g.y, 330);
+      }
+    }
+
+    if (aabb(p, door)) doWin();
+    if (p.y > H + 300) die("深渊");
+  }
+
+  function spawnParticles(x, y, hue) {
+    for (var i = 0; i < 16; i++) {
+      var ang = rand(0, Math.PI * 2);
+      var sp = rand(1, 4.5);
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(ang) * sp,
+        vy: Math.sin(ang) * sp - 1,
+        life: 1,
+        hue: hue
+      });
+    }
+  }
+
+  function makePetals(n) {
+    petals = [];
+    for (var i = 0; i < n; i++) {
+      petals.push({
+        x: rand(0, W), y: rand(-H, H), s: rand(7, 15),
+        vy: rand(0.4, 1.3), sway: rand(0.5, 1.6),
+        phase: rand(0, Math.PI * 2), rot: rand(0, Math.PI * 2),
+        vr: rand(-0.02, 0.02), a: rand(0.45, 0.9), hue: rand(330, 355)
+      });
+    }
+  }
+
+  function updateWorld(dt) {
+    for (var i = 0; i < petals.length; i++) {
+      var pe = petals[i];
+      pe.phase += 0.02 * dt;
+      pe.y += pe.vy * dt;
+      pe.x += Math.sin(pe.phase) * pe.sway * dt;
+      pe.rot += pe.vr * dt;
+      if (pe.y > H + 20) { pe.y = -20; pe.x = rand(0, W); }
+      if (pe.x < -20) pe.x = W + 15;
+      if (pe.x > W + 20) pe.x = -15;
+    }
+    for (var j = particles.length - 1; j >= 0; j--) {
+      var pt = particles[j];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 0.12 * dt;
+      pt.life -= 0.025 * dt;
+      if (pt.life <= 0) particles.splice(j, 1);
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    if (r > w / 2) r = w / 2;
+    if (r > h / 2) r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawBackground() {
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#bfeaff");
+    sky.addColorStop(0.45, "#d9f5e6");
+    sky.addColorStop(1, "#eafbe7");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    var sun = ctx.createRadialGradient(150, 110, 10, 150, 110, 150);
+    sun.addColorStop(0, "rgba(255, 250, 210, 0.95)");
+    sun.addColorStop(0.4, "rgba(255, 240, 170, 0.45)");
+    sun.addColorStop(1, "rgba(255, 240, 170, 0)");
+    ctx.fillStyle = sun;
+    ctx.beginPath();
+    ctx.arc(150, 110, 150, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawCloud(700, 100, 1.1);
+    drawCloud(320, 160, 0.8);
+    drawCloud(850, 190, 0.7);
+
+    for (var i = 0; i < 6; i++) {
+      var hx = i * 200 - 60;
+      var hh = 150 + (i % 3) * 35;
+      ctx.fillStyle = "rgba(120, 196, 140, 0.55)";
+      ctx.beginPath();
+      ctx.arc(hx + 100, H - 60, hh, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+
+    for (var t = 0; t < 9; t++) {
+      var tx = 40 + t * 112 + (t % 2) * 30;
+      drawTree(tx, 520, 0.8 + (t % 3) * 0.16);
+    }
+  }
+
+  function drawCloud(x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(s, s);
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.arc(28, 6, 20, 0, Math.PI * 2);
+    ctx.arc(-28, 8, 18, 0, Math.PI * 2);
+    ctx.arc(6, 14, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTree(x, baseY, s) {
+    ctx.save();
+    ctx.translate(x, baseY);
+    ctx.scale(s, s);
+    ctx.fillStyle = "#a5713f";
+    ctx.fillRect(-8, -70, 16, 70);
+    ctx.fillStyle = "#5fb36b";
+    ctx.beginPath();
+    ctx.arc(0, -95, 46, 0, Math.PI * 2);
+    ctx.arc(-34, -72, 32, 0, Math.PI * 2);
+    ctx.arc(34, -72, 32, 0, Math.PI * 2);
+    ctx.arc(0, -62, 38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(150, 220, 160, 0.6)";
+    ctx.beginPath();
+    ctx.arc(-12, -104, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSolids() {
+    for (var i = 0; i < solids.length; i++) {
+      var s = solids[i];
+      var g = ctx.createLinearGradient(0, s.y, 0, s.y + s.h);
+      g.addColorStop(0, "#8a5a34");
+      g.addColorStop(1, "#5f3c22");
+      ctx.fillStyle = g;
+      roundRect(s.x, s.y, s.w, s.h, 8);
+      ctx.fill();
+      ctx.fillStyle = "#6fc46f";
+      if (s.grass) {
+        roundRect(s.x, s.y, s.w, 16, 8);
+        ctx.fill();
+        ctx.fillStyle = "#57ad59";
+        for (var gx = s.x + 8; gx < s.x + s.w - 6; gx += 20) {
+          ctx.beginPath();
+          ctx.moveTo(gx, s.y + 4);
+          ctx.lineTo(gx + 5, s.y - 6);
+          ctx.lineTo(gx + 10, s.y + 4);
+          ctx.fill();
+        }
+      } else {
+        roundRect(s.x, s.y, s.w, 10, 6);
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawLavaPool(r, tb) {
+    var lg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    lg.addColorStop(0, "#ffb03a");
+    lg.addColorStop(0.4, "#ff6a1e");
+    lg.addColorStop(1, "#a01800");
+    ctx.fillStyle = lg;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "rgba(255, 220, 120, 0.9)";
+    var count = Math.max(2, Math.floor(r.w / 40));
+    for (var i = 0; i < count; i++) {
+      var bx = r.x + 20 + i * 40 + Math.sin(tb + i) * 6;
+      var by = r.y + 12 + Math.cos(tb * 1.4 + i) * 5;
+      ctx.beginPath();
+      ctx.arc(bx, by, 5 + Math.sin(tb + i) * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawSwampPool(r, tb) {
+    var sg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    sg.addColorStop(0, "#4e7d3a");
+    sg.addColorStop(0.5, "#35592a");
+    sg.addColorStop(1, "#1e3518");
+    ctx.fillStyle = sg;
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = "rgba(150, 200, 90, 0.7)";
+    var count = Math.max(2, Math.floor(r.w / 30));
+    for (var k = 0; k < count; k++) {
+      var sx = r.x + 15 + k * 30 + Math.sin(tb * 0.8 + k) * 5;
+      var sy = r.y + 10 + Math.cos(tb + k) * 4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawWaterPool(r, tb) {
+    var wg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    wg.addColorStop(0, "rgba(150, 220, 255, 0.95)");
+    wg.addColorStop(1, "rgba(90, 170, 230, 0.95)");
+    ctx.fillStyle = wg;
+    roundRect(r.x, r.y, r.w, r.h, 6);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.lineWidth = 1.5;
+    var count = Math.max(1, Math.floor(r.w / 30));
+    for (var wv = 0; wv < count; wv++) {
+      var wx = r.x + 10 + wv * 30;
+      var wy = r.y + 3 + Math.sin(tb * 2 + wv) * 2;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + Math.min(16, r.w - 4), wy);
+      ctx.stroke();
+    }
+  }
+
+  function drawPools() {
+    var tb = performance.now() * 0.003;
+    var i;
+    for (i = 0; i < lavas.length; i++) drawLavaPool(lavas[i], tb);
+    for (i = 0; i < swamps.length; i++) drawSwampPool(swamps[i], tb);
+    for (i = 0; i < waters.length; i++) drawWaterPool(waters[i], tb);
+    for (i = 0; i < lavas.length; i++) drawWarning(lavas[i].x + lavas[i].w / 2, lavas[i].y - 12, "\uD83D\uDD25");
+    for (i = 0; i < swamps.length; i++) drawWarning(swamps[i].x + swamps[i].w / 2, swamps[i].y - 12, "\u2620");
+  }
+
+  function drawWarning(x, y, icon) {
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.globalAlpha = 0.7 + Math.sin(performance.now() * 0.006) * 0.25;
+    ctx.font = "20px serif";
+    ctx.fillText(icon, x, y);
+    ctx.restore();
+  }
+
+  function drawDoor() {
+    var pulse = 0.5 + Math.sin(performance.now() * 0.005) * 0.5;
+    ctx.save();
+    var gl = ctx.createRadialGradient(door.x + door.w / 2, door.y + door.h / 2, 4, door.x + door.w / 2, door.y + door.h / 2, 80);
+    gl.addColorStop(0, "rgba(255, 200, 230, " + (0.5 + pulse * 0.3) + ")");
+    gl.addColorStop(1, "rgba(255, 200, 230, 0)");
+    ctx.fillStyle = gl;
+    ctx.beginPath();
+    ctx.arc(door.x + door.w / 2, door.y + door.h / 2, 80, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#c98a4b";
+    roundRect(door.x - 8, door.y - 8, door.w + 16, door.h + 8, 10);
+    ctx.fill();
+    ctx.fillStyle = "#f6c78a";
+    roundRect(door.x, door.y, door.w, door.h, 8);
+    ctx.fill();
+    ctx.fillStyle = "#ffd9a0";
+    roundRect(door.x + 6, door.y + 6, door.w - 12, door.h - 12, 6);
+    ctx.fill();
+
+    ctx.fillStyle = "#ff6fa5";
+    drawHeart(door.x + door.w / 2, door.y + 26, 11);
+    ctx.fill();
+
+    ctx.fillStyle = "#7a5230";
+    ctx.beginPath();
+    ctx.arc(door.x + door.w - 14, door.y + door.h / 2, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = "bold 13px 'Microsoft YaHei', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("终点", door.x + door.w / 2, door.y - 16);
+    ctx.restore();
+  }
+
+  function drawHeart(x, y, s) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.35);
+    ctx.bezierCurveTo(x, y - s * 0.1, x - s, y - s * 0.1, x - s, y + s * 0.35);
+    ctx.bezierCurveTo(x - s, y + s * 0.9, x, y + s * 1.1, x, y + s * 1.5);
+    ctx.bezierCurveTo(x, y + s * 1.1, x + s, y + s * 0.9, x + s, y + s * 0.35);
+    ctx.bezierCurveTo(x + s, y - s * 0.1, x, y - s * 0.1, x, y + s * 0.35);
+    ctx.closePath();
+  }
+
+  function drawGem(g) {
+    if (g.taken) return;
+    var bob = Math.sin(g.t + elapsed * 0.05) * 4;
+    ctx.save();
+    ctx.translate(g.x, g.y + bob);
+    var gl = ctx.createRadialGradient(0, 0, 2, 0, 0, 24);
+    gl.addColorStop(0, "rgba(255, 150, 200, 0.8)");
+    gl.addColorStop(1, "rgba(255, 150, 200, 0)");
+    ctx.fillStyle = gl;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#ff5f9e";
+    drawHeart(0, -8, 9);
+    ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.arc(-4, -6, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawKitty(px, py, w, h, facing, walkPhase) {
+    ctx.save();
+    ctx.translate(px + w / 2, py + h);
+    ctx.scale(facing, 1);
+
+    var R = w * 0.34;
+    var headCY = -h + R + 4;
+    var legOff = Math.sin(walkPhase) * 3.5;
+
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#d9c7d0";
+
+    ctx.fillStyle = "#ffffff";
+    roundRect(-15, -12 + Math.max(0, legOff), 12, 13, 5);
+    ctx.fill(); ctx.stroke();
+    roundRect(3, -12 + Math.max(0, -legOff), 12, 13, 5);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ff9ec4";
+    ctx.beginPath();
+    ctx.moveTo(-13, -12);
+    ctx.lineTo(13, -12);
+    ctx.lineTo(17, -30);
+    ctx.lineTo(-17, -30);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#e5799f";
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffd1e3";
+    ctx.beginPath();
+    ctx.arc(0, -22, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#d9c7d0";
+    ctx.beginPath();
+    ctx.ellipse(-17, -24 + legOff * 0.5, 5, 8, 0.3, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(17, -24 - legOff * 0.5, 5, 8, -0.3, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#d9c7d0";
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.75, headCY - R * 0.35);
+    ctx.lineTo(-R * 1.15, headCY - R * 1.25);
+    ctx.lineTo(-R * 0.25, headCY - R * 0.9);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(R * 0.75, headCY - R * 0.35);
+    ctx.lineTo(R * 1.15, headCY - R * 1.25);
+    ctx.lineTo(R * 0.25, headCY - R * 0.9);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.ellipse(0, headCY, R, R * 0.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ff4f7a";
+    ctx.beginPath();
+    ctx.moveTo(R * 0.55, headCY - R * 0.95);
+    ctx.lineTo(R * 1.15, headCY - R * 1.5);
+    ctx.lineTo(R * 0.95, headCY - R * 0.75);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(R * 0.55, headCY - R * 0.95);
+    ctx.lineTo(R * 0.1, headCY - R * 1.6);
+    ctx.lineTo(R * 0.35, headCY - R * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(R * 0.58, headCY - R * 1.0, R * 0.16, 0, Math.PI * 2);
+    ctx.fillStyle = "#ff8fb0";
+    ctx.fill();
+
+    ctx.fillStyle = "#2b2b2b";
+    ctx.beginPath();
+    ctx.ellipse(-R * 0.4, headCY - R * 0.08, R * 0.13, R * 0.19, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(R * 0.4, headCY - R * 0.08, R * 0.13, R * 0.19, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffcf3f";
+    ctx.beginPath();
+    ctx.ellipse(0, headCY + R * 0.28, R * 0.17, R * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#c9b6bf";
+    ctx.lineWidth = 1.3;
+    for (var s = -1; s <= 1; s++) {
+      ctx.beginPath();
+      ctx.moveTo(-R * 0.55, headCY + R * 0.3 + s * 5);
+      ctx.lineTo(-R * 1.25, headCY + R * 0.16 + s * 8);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(R * 0.55, headCY + R * 0.3 + s * 5);
+      ctx.lineTo(R * 1.25, headCY + R * 0.16 + s * 8);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawParticles() {
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = "hsl(" + (p.hue + i * 3) + ", 90%, 70%)";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 3 * p.life + 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPetals() {
+    for (var i = 0; i < petals.length; i++) {
+      var pe = petals[i];
+      ctx.save();
+      ctx.translate(pe.x, pe.y);
+      ctx.rotate(pe.rot);
+      ctx.globalAlpha = pe.a;
+      ctx.fillStyle = "hsl(" + pe.hue + ", 85%, 82%)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, pe.s * 0.6, pe.s * 0.36, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "hsla(" + pe.hue + ", 90%, 92%, 0.8)";
+      ctx.beginPath();
+      ctx.ellipse(-pe.s * 0.15, -pe.s * 0.08, pe.s * 0.22, pe.s * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHUD() {
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,255,0.55)";
+    roundRect(16, 16, 300, 88, 12);
+    ctx.fill();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#a3355c";
+    ctx.font = "bold 20px 'Microsoft YaHei', sans-serif";
+    ctx.fillText("第 " + (currentLevel + 1) + " 关 · " + levels[currentLevel].name, 30, 44);
+
+    ctx.fillStyle = "#4a4a5a";
+    ctx.font = "14px 'Microsoft YaHei', sans-serif";
+    ctx.fillText("← → 移动   ↑ 跳跃   ↓ 下坠   Esc 选关", 30, 68);
+    ctx.fillText("避开 岩浆与沼泽，抵达终点门 · M 静音", 30, 90);
+
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    roundRect(W - 150, 16, 134, 40, 12);
+    ctx.fill();
+    ctx.fillStyle = "#ff4f7a";
+    drawHeart(W - 128, 24, 8);
+    ctx.fill();
+    ctx.fillStyle = "#a3355c";
+    ctx.font = "bold 18px 'Microsoft YaHei', sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(gemsCollected + " / " + gemsTotal, W - 112, 37);
+    ctx.restore();
+  }
+
+  function drawChips() {
+    var chips = chipLayout();
+    for (var i = 0; i < chips.length; i++) {
+      var c = chips[i];
+      var isUnlocked = i <= unlocked;
+      var done = completed.indexOf(i) >= 0;
+      ctx.save();
+      if (isUnlocked) {
+        var g = ctx.createLinearGradient(0, c.y, 0, c.y + c.h);
+        g.addColorStop(0, "#fff0f6");
+        g.addColorStop(1, "#ffd6e8");
+        ctx.fillStyle = g;
+        ctx.shadowColor = "rgba(255,120,170,0.6)";
+        ctx.shadowBlur = 14;
+      } else {
+        ctx.fillStyle = "rgba(210,210,220,0.7)";
+      }
+      roundRect(c.x, c.y, c.w, c.h, 14);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      ctx.strokeStyle = isUnlocked ? "#ff9ec4" : "rgba(160,160,175,0.6)";
+      ctx.lineWidth = 2;
+      roundRect(c.x, c.y, c.w, c.h, 14);
+      ctx.stroke();
+
+      if (isUnlocked) {
+        ctx.fillStyle = "#ff4f7a";
+        ctx.font = "bold 30px 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(i + 1), c.x + c.w / 2, c.y + 24);
+        ctx.fillStyle = "#a3355c";
+        ctx.font = "13px 'Microsoft YaHei', sans-serif";
+        ctx.fillText(levels[i].name, c.x + c.w / 2, c.y + 50);
+        if (done) {
+          ctx.fillStyle = "#ffb400";
+          ctx.font = "14px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText("\u2605", c.x + c.w - 8, c.y + 12);
+        }
+      } else {
+        ctx.fillStyle = "rgba(120,120,135,0.9)";
+        ctx.font = "22px serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("\uD83D\uDD12", c.x + c.w / 2, c.y + c.h / 2);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawTitleScreen() {
+    ctx.save();
+    ctx.textAlign = "center";
+
+    var glow = ctx.createRadialGradient(W / 2, 150, 10, W / 2, 150, 360);
+    glow.addColorStop(0, "rgba(255, 190, 220, 0.55)");
+    glow.addColorStop(1, "rgba(255, 190, 220, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(W / 2, 150, 360, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.font = "bold 60px 'Microsoft YaHei', 'PingFang SC', sans-serif";
+    var grad = ctx.createLinearGradient(W / 2 - 300, 0, W / 2 + 300, 0);
+    grad.addColorStop(0, "#ff4f7a");
+    grad.addColorStop(0.5, "#ff8fb0");
+    grad.addColorStop(1, "#ff4f7a");
+    ctx.shadowColor = "rgba(255,255,255,0.9)";
+    ctx.shadowBlur = 22;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "rgba(255,255,255,0.85)";
+    ctx.strokeText("Hello Kitty 森林大冒险", W / 2, 150);
+    ctx.fillStyle = grad;
+    ctx.fillText("Hello Kitty 森林大冒险", W / 2, 150);
+    ctx.restore();
+
+    ctx.fillStyle = "#5a5a6e";
+    ctx.font = "19px 'Microsoft YaHei', sans-serif";
+    ctx.fillText("方向键控制角色，避开 岩浆 \uD83D\uDD25 与 沼泽 \u2620，收集爱心 \u2764，走进终点门即可通关", W / 2, 205);
+    ctx.fillStyle = "#a3355c";
+    ctx.font = "bold 20px 'Microsoft YaHei', sans-serif";
+    ctx.fillText("选择关卡（通关后解锁下一关）", W / 2, 275);
+
+    drawChips();
+
+    var pulse = 0.5 + Math.sin(performance.now() * 0.005) * 0.5;
+    ctx.globalAlpha = 0.5 + pulse * 0.5;
+    ctx.fillStyle = "#ff4f7a";
+    ctx.font = "bold 24px 'Microsoft YaHei', sans-serif";
+    ctx.fillText("按 空格 开始 / 点击下方关卡进入", W / 2, 438);
+    ctx.globalAlpha = 1;
+
+    drawKitty(W / 2 - 30, 452, 60, 76, 1, performance.now() * 0.004);
+    ctx.restore();
+  }
+
+  function drawOverlayMessage() {
+    if (state !== "dead" && state !== "win" && state !== "complete") return;
+
+    ctx.save();
+    var dark = state === "dead";
+    ctx.fillStyle = state === "dead" ? "rgba(30, 20, 30, 0.62)"
+      : (state === "complete" ? "rgba(40, 20, 45, 0.55)" : "rgba(255, 240, 250, 0.72)");
+    ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center";
+
+    var title, sub, hint;
+    if (state === "dead") {
+      title = "\uD83D\uDCA7 融化了…";
+      sub = "你掉进了" + deathReason + "，下次小心一点哦～";
+      hint = "空格 / R 重玩本关    Esc 返回选关";
+    } else if (state === "win") {
+      title = "\uD83C\uDF89 通关成功！";
+      sub = "第 " + (currentLevel + 1) + " 关「" + levels[currentLevel].name + "」 · 收集爱心 " + gemsCollected + " / " + gemsTotal;
+      if (currentLevel < levels.length - 1) hint = "空格 进入下一关    R 重玩本关    Esc 返回选关";
+      else hint = "按 空格 完成全部挑战    Esc 返回选关";
+    } else {
+      title = "\uD83C\uDFC6 全部通关！";
+      sub = "你带 Kitty 走遍了整片森林，太厉害啦！";
+      hint = "按 空格 返回选关";
+    }
+
+    ctx.save();
+    ctx.font = "bold " + (state === "complete" ? 76 : 70) + "px 'Microsoft YaHei', sans-serif";
+    ctx.shadowColor = dark ? "rgba(120,220,255,0.9)" : "rgba(255,200,120,0.9)";
+    ctx.shadowBlur = 26;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "rgba(255,255,255,0.9)";
+    ctx.strokeText(title, W / 2, H / 2 - 70);
+    ctx.fillStyle = dark ? "#8fe3ff" : "#ff8a3d";
+    ctx.fillText(title, W / 2, H / 2 - 70);
+    ctx.restore();
+
+    ctx.fillStyle = dark ? "#e8f6ff" : "#5a3a2a";
+    ctx.font = "22px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(sub, W / 2, H / 2 + 5);
+
+    if (state === "win" && bestTimes[currentLevel]) {
+      ctx.fillStyle = dark ? "#bcd8e8" : "#8a6a52";
+      ctx.font = "18px 'Microsoft YaHei', sans-serif";
+      ctx.fillText("本关用时 " + (elapsed / 60).toFixed(1) + " 秒（最佳 " + (bestTimes[currentLevel] / 60).toFixed(1) + " 秒）", W / 2, H / 2 + 44);
+    }
+
+    var pulse = 0.5 + Math.sin(performance.now() * 0.005) * 0.5;
+    ctx.globalAlpha = 0.5 + pulse * 0.5;
+    ctx.fillStyle = dark ? "#8fe3ff" : "#ff4f7a";
+    ctx.font = "bold 25px 'Microsoft YaHei', sans-serif";
+    ctx.fillText(hint, W / 2, H / 2 + 118);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  function render() {
+    drawBackground();
+    drawSolids();
+    drawPools();
+    drawDoor();
+    for (var i = 0; i < gems.length; i++) drawGem(gems[i]);
+    drawParticles();
+    if (state !== "title") drawKitty(player.x, player.y, player.w, player.h, player.facing, player.walk);
+    drawPetals();
+    if (state === "playing" || state === "dead" || state === "win" || state === "complete") drawHUD();
+    if (state === "title") drawTitleScreen();
+    drawOverlayMessage();
+  }
+
+  var last = 0;
+  function loop(ts) {
+    if (!last) last = ts;
+    var dt = Math.min((ts - last) / 16.6667, 2.2);
+    last = ts;
+
+    if (state === "playing") { elapsed += dt; update(dt); }
+    updateWorld(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  makePetals(46);
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
