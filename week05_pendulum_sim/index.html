@@ -15,6 +15,7 @@
     --accent-dim:rgba(94,234,212,.16);
     --ghost:#fbbf24;
     --danger:#f87171;
+    --console-h:96px;      /* 底部控制台高度（由 JS 实测回写，用于避让） */
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -25,7 +26,7 @@
     overflow:hidden;
     -webkit-font-smoothing:antialiased;
   }
-  #stage{display:block;width:100vw;height:100vh;cursor:grab}
+  #stage{display:block;width:100vw;height:calc(100vh - var(--console-h,96px));cursor:grab}
   #stage.dragging{cursor:grabbing}
 
   /* ---------- 标题 ---------- */
@@ -38,7 +39,7 @@
 
   /* ---------- HUD 数据面板 ---------- */
   .hud{
-    position:fixed;left:22px;bottom:20px;pointer-events:none;
+    position:fixed;left:22px;bottom:calc(var(--console-h,96px) + 16px);pointer-events:none;
     display:grid;grid-template-columns:auto auto;gap:4px 14px;
     font-size:12.5px;font-variant-numeric:tabular-nums;
     background:var(--panel);border:1px solid var(--panel-brd);
@@ -51,6 +52,7 @@
   /* ---------- 控制面板 ---------- */
   .panel{
     position:fixed;right:20px;top:20px;width:300px;
+    max-height:calc(100vh - var(--console-h,96px) - 40px);overflow:auto;
     background:var(--panel);border:1px solid var(--panel-brd);
     border-radius:16px;padding:18px 18px 16px;backdrop-filter:blur(10px);
     box-shadow:0 18px 50px rgba(0,0,0,.45);
@@ -102,15 +104,53 @@
   }
   .hint b{color:var(--txt);font-weight:600}
   .foot{
-    position:fixed;right:20px;bottom:18px;font-size:11px;color:var(--muted);
+    position:fixed;right:20px;bottom:calc(var(--console-h,96px) + 18px);font-size:11px;color:var(--muted);
     letter-spacing:.06em;pointer-events:none;
   }
+
+  /* ---------- 底部实时参数控制台 ---------- */
+  .console{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;
+    display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;
+    padding:12px 22px;
+    background:linear-gradient(180deg,rgba(32,32,45,.94),rgba(21,21,29,.97));
+    border-top:1px solid var(--panel-brd);
+    box-shadow:0 -18px 46px rgba(0,0,0,.55);
+    backdrop-filter:blur(12px);
+  }
+  .console .chead{
+    font-size:10px;letter-spacing:.18em;color:var(--muted);white-space:nowrap;line-height:1.7;
+    padding-right:16px;border-right:1px solid var(--panel-brd);
+  }
+  .console .chead b{display:block;font-size:12.5px;letter-spacing:.05em;color:var(--txt);font-weight:600}
+  .ctl{display:flex;align-items:center;gap:10px;flex:1 1 250px;min-width:215px}
+  .ctl .nm{flex:0 0 auto;font-size:12px;color:var(--muted);white-space:nowrap}
+  .ctl .nm i{font-style:normal;opacity:.6;margin-left:4px;font-size:11px}
+  .ctl input[type=range]{flex:1 1 auto;width:auto;min-width:72px}
+  .ctl .val{
+    flex:0 0 auto;min-width:84px;text-align:right;
+    font-size:12.5px;font-weight:600;color:var(--accent);
+    font-variant-numeric:tabular-nums;white-space:nowrap;
+  }
+  .console .reset{
+    flex:0 0 auto;padding:10px 20px;font-size:12.5px;white-space:nowrap;
+    border-radius:10px;border:1px solid var(--accent);color:var(--accent);
+    background:var(--accent-dim);
+  }
+  .console .reset:hover{background:rgba(94,234,212,.26);color:#eafffb;border-color:var(--accent)}
+  .console .reset:active{transform:translateY(1px)}
+
   @media (max-width:900px){
-    .panel{right:10px;top:auto;bottom:10px;left:10px;width:auto;max-height:47vh;overflow:auto}
+    .panel{right:10px;top:auto;bottom:calc(var(--console-h,96px) + 10px);left:10px;width:auto;max-height:42vh;overflow:auto}
     .hud{display:none}
     .title{left:14px;top:14px}
     .title b{font-size:17px}
     .foot{display:none}
+    .console{gap:8px 12px;padding:10px 12px}
+    .console .chead{display:none}
+    .ctl{flex:1 1 100%;min-width:0}
+    .ctl .val{min-width:76px}
+    .console .reset{flex:1 1 100%}
   }
 </style>
 </head>
@@ -140,12 +180,12 @@
 
   <div class="row">
     <label><span>摆长 L</span> <em id="vL">200 px</em></label>
-    <input type="range" id="sL" min="100" max="400" step="5" value="200">
+    <input type="range" id="sL" min="100" max="350" step="5" value="200">
   </div>
 
   <div class="row">
     <label><span>重力加速度 g</span> <em id="vG">9.8 m/s²</em></label>
-    <input type="range" id="sG" min="1" max="20" step="0.1" value="9.8">
+    <input type="range" id="sG" min="1" max="25" step="0.1" value="9.8">
   </div>
 
   <div class="row">
@@ -154,8 +194,8 @@
   </div>
 
   <div class="row">
-    <label><span>阻尼 b</span> <em id="vD">0.00</em> <i>0 = 理想无耗散</i></label>
-    <input type="range" id="sD" min="0" max="0.5" step="0.01" value="0">
+    <label><span>阻尼比 ζ</span> <em id="vD">0.000</em> <i>0 = 理想无耗散</i></label>
+    <input type="range" id="sD" min="0" max="0.010" step="0.001" value="0">
   </div>
 
   <div class="btns">
@@ -178,6 +218,31 @@
   </div>
 </div>
 
+<!-- 画布下方 · 实时参数控制台 -->
+<div class="console" id="console">
+  <div class="chead">REAL-TIME<b>实时参数控制</b></div>
+
+  <div class="ctl">
+    <span class="nm">摆长 L<i>100–350</i></span>
+    <input type="range" id="sLb" min="100" max="350" step="5" value="200" title="摆长 L：100 ~ 350 px">
+    <span class="val" id="vLb">200 px</span>
+  </div>
+
+  <div class="ctl">
+    <span class="nm">重力 g<i>1–25</i></span>
+    <input type="range" id="sGb" min="1" max="25" step="0.1" value="9.8" title="重力加速度 g：1 ~ 25 m/s²">
+    <span class="val" id="vGb">9.8 m/s²</span>
+  </div>
+
+  <div class="ctl">
+    <span class="nm">阻尼 ζ<i>0–0.010</i></span>
+    <input type="range" id="sDb" min="0" max="0.010" step="0.001" value="0" title="阻尼比 ζ：0 = 理想无耗散，0.010 = 明显自然衰减">
+    <span class="val" id="vDb">0.000</span>
+  </div>
+
+  <button id="bResetSwing" class="reset" title="摆角精准复位到 45° 初始状态（并同步初始摆角）">↺ 重置摆动</button>
+</div>
+
 <div class="foot">Σ 纯原生 HTML5 Canvas · 无外部依赖 · requestAnimationFrame 驱动</div>
 
 <script>
@@ -189,19 +254,38 @@
    * ========================================================== */
   const cv  = document.getElementById('stage');
   const ctx = cv.getContext('2d');
+  const consoleEl = document.getElementById('console');
   let W = 0, H = 0, DPR = 1;
+
+  // 底部控制台的实测高度（窗口变化 / 换行时由 ResizeObserver 回写）
+  function consoleHeight() {
+    return consoleEl ? consoleEl.offsetHeight : 0;
+  }
 
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth;
-    H = window.innerHeight;
+    // 画布只占控制台之上的区域，控制台位于画布下方
+    H = Math.max(320, window.innerHeight - consoleHeight());
     cv.width  = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
     cv.style.width  = W + 'px';
     cv.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    document.documentElement.style.setProperty('--console-h', consoleHeight() + 'px');
   }
   window.addEventListener('resize', resize);
+
+  // 控制台高度变化（换行 / 折叠）时同步画布尺寸
+  if (window.ResizeObserver) {
+    let lastConsoleH = -1;
+    new ResizeObserver(function () {
+      const h = consoleHeight();
+      if (h === lastConsoleH) return;   // 避免无谓的重排与回调循环
+      lastConsoleH = h;
+      resize();
+    }).observe(consoleEl);
+  }
   resize();
 
   /* ============================================================
@@ -219,6 +303,10 @@
    *        T = 2π·√(L/g) / AGM(1, √(1-k²))，k = sin(θ₀/2)
    *    AGM 为算术-几何平均迭代，在 θ₀=45° 时 T 比 T₀ 大约 4%。
    *
+   *  ③ 阻尼用阻尼比 ζ 描述（ζ = 0 为理想无损）：
+   *        θ'' + 2ζ·ω₀·θ' + ω₀²·sin θ = 0，  ω₀ = √(g/L)
+   *    振幅按 e^(-ζ·ω₀·t) 自然衰减。
+   *
    *  积分方法：Velocity-Verlet（速度型辛欧拉），二阶精度、
    *  长期能量漂移小，比朴素欧拉拉稳定得多。
    * ========================================================== */
@@ -230,7 +318,7 @@
     L: 200,        // 摆长（像素）
     g: 9.8,        // 重力加速度 (m/s²)
     theta0: 45,    // 初始摆角（度）
-    damp: 0,       // 阻尼系数（1/s）
+    damp: 0,       // 阻尼比 ζ（无量纲，0 = 理想无耗散）
     theta: 45 * Math.PI / 180,
     omega: 0,
     ghostTheta: 45 * Math.PI / 180,
@@ -242,7 +330,9 @@
   // 状态量：速度型辛欧拉
   function accel(theta, omega) {
     const Lm = sim.L / PX_PER_M;                       // 摆长换算成米
-    return -(sim.g / Lm) * Math.sin(theta) - sim.damp * omega;
+    const w2 = sim.g / Lm;                             // ω₀² = g/L
+    const w0 = Math.sqrt(w2);                          // 固有角频率 ω₀
+    return -w2 * Math.sin(theta) - 2 * sim.damp * w0 * omega;
   }
 
   function stepPhysics(h) {
@@ -252,12 +342,13 @@
     const a1 = accel(sim.theta, sim.omega);
     sim.omega += 0.5 * (a0 + a1) * h;
 
-    // --- 简谐近似参考摆：θ'' + (g/L)θ = 0 ---
+    // --- 简谐近似参考摆：θ'' + 2ζω₀θ' + ω₀²θ = 0 ---
     const Lm = sim.L / PX_PER_M;
-    const w0 = sim.g / Lm;
-    const b0 = -w0 * sim.ghostTheta - sim.damp * sim.ghostOmega;
+    const w2 = sim.g / Lm;
+    const w0 = Math.sqrt(w2);
+    const b0 = -w2 * sim.ghostTheta - 2 * sim.damp * w0 * sim.ghostOmega;
     sim.ghostTheta += sim.ghostOmega * h + 0.5 * b0 * h * h;
-    const b1 = -w0 * sim.ghostTheta - sim.damp * sim.ghostOmega;
+    const b1 = -w2 * sim.ghostTheta - 2 * sim.damp * w0 * sim.ghostOmega;
     sim.ghostOmega += 0.5 * (b0 + b1) * h;
   }
 
@@ -286,6 +377,12 @@
     const Lm = sim.L / PX_PER_M;
     return sim.g * Lm * (1 - Math.cos(theta0));
   }
+
+  // HUD「能量保持」的参考基准。
+  // 改动摆长 / 重力相当于外力做功，机械能本就会跳变，
+  // 因此参数一变就以当前能量重新标定基准，
+  // 使该指标只反映"阻尼耗散 + 积分精度"两件事。
+  let energyBase = 0;
 
   /* ============================================================
    *  三、周期测量（过零计时）
@@ -596,7 +693,6 @@
   const hE     = document.getElementById('hE');
   const hFps   = document.getElementById('hFps');
 
-  const E0 = energyRef(sim.theta0 * Math.PI / 180);
   function updateHUD() {
     hTheta.textContent = (sim.theta * 180 / Math.PI).toFixed(1) + '°';
     hOmega.textContent = sim.omega.toFixed(3) + ' rad/s';
@@ -616,9 +712,16 @@
       hErr.textContent = '—';
     }
 
+    // 能量基准随 L / g 的实时改动同步刷新
+    const E0 = energyBase;
     const er = E0 > 0 ? energy() / E0 * 100 : 100;
     hE.textContent = er.toFixed(1) + ' %';
-    hE.style.color = (er > 99 && er < 101) ? '#5eead4' : (er > 98 ? '#fbbf24' : '#f87171');
+    if (sim.damp > 0) {
+      // 有阻尼时能量本就应该被耗散掉，用暖色提示而非报警红
+      hE.style.color = er > 60 ? '#fbbf24' : '#f87171';
+    } else {
+      hE.style.color = (er > 99 && er < 101) ? '#5eead4' : (er > 98 ? '#fbbf24' : '#f87171');
+    }
 
     hFps.textContent = fps.toFixed(0) + ' fps';
   }
@@ -628,27 +731,70 @@
    * ========================================================== */
   const opts = { trail: true, ghost: true, env: true, vec: true };
 
-  // --- 滑块 ---
-  function bindRange(id, outId, fmt, onChange) {
-    const s = document.getElementById(id);
-    const o = document.getElementById(outId);
-    function paint() {
-      const pct = (s.value - s.min) / (s.max - s.min) * 100;
-      s.style.setProperty('--fill', pct + '%');
-      o.textContent = fmt(parseFloat(s.value));
-    }
-    s.addEventListener('input', function () {
-      paint();
-      onChange(parseFloat(s.value));
-    });
-    paint();
-    return s;
+  /* ============================================================
+   *  参数登记表
+   *
+   *  右侧面板与画布下方控制台共用同一套参数定义，
+   *  任意一侧拖动滑块，另一侧立即同步（双向联动），保证显示一致。
+   * ========================================================== */
+  const PARAMS = {
+    L:      { min: 100,  max: 350,  step: 5,     dec: 0, fmt: function (v) { return v.toFixed(0) + ' px'; } },
+    g:      { min: 1,    max: 25,   step: 0.1,   dec: 1, fmt: function (v) { return v.toFixed(1) + ' m/s²'; } },
+    theta0: { min: 5,    max: 170,  step: 1,     dec: 0, fmt: function (v) { return v.toFixed(0) + '°'; } },
+    damp:   { min: 0,    max: 0.010, step: 0.001, dec: 3, fmt: function (v) { return v.toFixed(3); } }
+  };
+  const ctrls = { L: [], g: [], theta0: [], damp: [] };
+
+  // 把数值吸附到滑块步长上（消除浮点误差，如 0.0060000000000001）
+  function quantize(v, p) {
+    return parseFloat(Math.min(p.max, Math.max(p.min, v)).toFixed(p.dec));
   }
 
-  bindRange('sL', 'vL', v => v + ' px', v => { sim.L = v; });
-  bindRange('sG', 'vG', v => v.toFixed(1) + ' m/s²', v => { sim.g = v; });
-  bindRange('sA', 'vA', v => v + '°', v => { sim.theta0 = v; });
-  bindRange('sD', 'vD', v => v.toFixed(2), v => { sim.damp = v; });
+  // 统一写入口：写入 sim → 同步所有绑定该参数的控件
+  function applyParam(key, raw) {
+    const p = PARAMS[key];
+    const v = quantize(raw, p);
+    sim[key] = v;
+    const pct = (v - p.min) / (p.max - p.min) * 100;
+    ctrls[key].forEach(function (c) {
+      if (Math.abs(parseFloat(c.s.value) - v) > 1e-9) c.s.value = v;
+      c.s.style.setProperty('--fill', pct.toFixed(2) + '%');
+      c.o.textContent = p.fmt(v);
+    });
+    if (key === 'L' || key === 'g') {
+      // 改摆长 / 重力相当于外力做功：以当前能量重新标定基准，
+      // 并清空过零计时（理论周期已经改变，旧测量值不再可比）
+      energyBase = energy();
+      meter.lastCross = -1;
+      meter.periods.length = 0;
+      meter.T = NaN;
+    }
+  }
+
+  // --- 滑块绑定（右侧面板 / 底部控制台各一份） ---
+  function bindRange(id, outId, key) {
+    const s = document.getElementById(id);
+    const o = document.getElementById(outId);
+    ctrls[key].push({ s: s, o: o });
+    s.addEventListener('input', function () {
+      applyParam(key, parseFloat(s.value));
+    });
+  }
+
+  bindRange('sL', 'vL', 'L');
+  bindRange('sG', 'vG', 'g');
+  bindRange('sA', 'vA', 'theta0');
+  bindRange('sD', 'vD', 'damp');
+  // 画布下方控制台
+  bindRange('sLb', 'vLb', 'L');
+  bindRange('sGb', 'vGb', 'g');
+  bindRange('sDb', 'vDb', 'damp');
+
+  // 初始化：把默认值写入 sim 并同步全部控件
+  applyParam('L', sim.L);
+  applyParam('g', sim.g);
+  applyParam('theta0', sim.theta0);
+  applyParam('damp', sim.damp);
 
   // --- 按钮 ---
   const bPlay = document.getElementById('bPlay');
@@ -657,20 +803,35 @@
     bPlay.textContent = sim.running ? '⏸ 暂停' : '▶ 继续';
   });
 
-  function reset() {
-    sim.theta = sim.theta0 * Math.PI / 180;
+  // 清空轨迹 / 计时 / 周期测量，并把摆球状态归零
+  function resetMotion(theta) {
+    sim.theta = theta;
     sim.omega = 0;
-    sim.ghostTheta = sim.theta;
+    sim.ghostTheta = theta;
     sim.ghostOmega = 0;
     sim.t = 0;
     trail.length = 0;
     meter.lastCross = -1;
     meter.periods.length = 0;
     meter.T = NaN;
+    energyBase = energyRef(theta);   // 复位后以初始摆角的重力势能为能量基准
+  }
+
+  // 右侧面板「复位」/ R 键：回到当前初始摆角 θ₀ 并继续运行
+  function reset() {
+    resetMotion(sim.theta0 * Math.PI / 180);
     sim.running = true;
     bPlay.textContent = '⏸ 暂停';
   }
+
+  // 底部控制台「重置摆动」：摆球精准回到 45° 初始状态（并同步初始摆角）
+  function resetSwing() {
+    sim.theta0 = 45;
+    applyParam('theta0', 45);
+    resetMotion(45 * Math.PI / 180);
+  }
   document.getElementById('bReset').addEventListener('click', reset);
+  document.getElementById('bResetSwing').addEventListener('click', resetSwing);
   document.getElementById('bRelease').addEventListener('click', function () {
     sim.theta = sim.theta0 * Math.PI / 180;
     sim.omega = 0;
@@ -697,7 +858,8 @@
     const p = pivotPoint();
     const r = cv.getBoundingClientRect();
     const mx = ev.clientX - r.left, my = ev.clientY - r.top;
-    return Math.atan2(mx - p.x, p.y - my);
+    // θ 以竖直向下为 0、向右为正，需与 bobPoint() 的坐标约定一致
+    return Math.atan2(mx - p.x, my - p.y);
   }
   cv.addEventListener('pointerdown', function (ev) {
     const b = bobPoint(sim.theta, sim.L);
