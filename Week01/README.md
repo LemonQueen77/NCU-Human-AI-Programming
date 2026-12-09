@@ -9,7 +9,6 @@
 ## 📂 本周文件
 
 - `self-introduction.html`  <sub>16,784 B</sub>
-- `徐代祺个人自我介绍.html`  <sub>0 B</sub>
 
 ## ✅ 完成状态
 

@@ -8,9 +8,7 @@
 
 ## 📂 本周文件
 
-- `daim.c`  <sub>0 B</sub>
 - `data_logic_separation.cpp`  <sub>436 B</sub>
-- `five.cpp`  <sub>0 B</sub>
 - `location_demo.cpp`  <sub>365 B</sub>
 - `world_map.cpp`  <sub>3,492 B</sub>
 - `第五讲.cpp`  <sub>405 B</sub>

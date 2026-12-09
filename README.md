@@ -64,8 +64,7 @@
 │
 ├── Week01/                                    ← 第 1 讲 · 个人简介网页制作（HTML）
 │   ├── README.md
-│   ├── self-introduction.html
-│   └── 徐代祺个人自我介绍.html
+│   └── self-introduction.html
 │
 ├── Week02/                                    ← 第 2 讲 · 网页互动小作品（HTML 单页应用）
 │   ├── README.md
@@ -82,9 +81,7 @@
 │   ├── 第五讲任务二.cpp                       ← 结构体 struct + map 字典的世界地图
 │   ├── world_map.cpp
 │   ├── data_logic_separation.cpp
-│   ├── location_demo.cpp
-│   ├── daim.c
-│   └── five.cpp
+│   └── location_demo.cpp
 │
 ├── Week06/                                    ← 第 6 讲 · 布尔表达式与条件判断
 │   ├── README.md
@@ -112,9 +109,6 @@
 │   └── README.md
 ├── Week16/                                    ← 第 16 讲
 │   └── README.md
-│
-└── 物理实验                                   ← 配套物理实验材料
-    └── （实验数据 / 报告待补充）
 ```
 
 > 说明：`.exe` 编译产物被 `.gitignore` 排除，不会出现在仓库里（本地照常保留，可正常运行）。
@@ -129,9 +123,9 @@
 | 02 | 网页互动小作品 | `hellokitty-adventure.html` | ✅ |
 | 03 | 待补充 | — | ⬜ |
 | 04 | 待补充 | — | ⬜ |
-| 05 | 数据与逻辑分离 · 地点与地图 | `第五讲.cpp`、`world_map.cpp` 等 7 个源码 | ✅ |
+| 05 | 数据与逻辑分离 · 地点与地图 | `第五讲.cpp`、`world_map.cpp` 等 5 个源码 | ✅ |
 | 06 | 布尔表达式与条件判断 | `第六讲.cpp`、`第六讲1.cpp`、`第六讲2.cpp` | ✅ |
-| 07 | 待补充 | — | ⬜ |
+| 07 | 模块收官项目 · 魔仙世界文字冒险游戏 | `文本武侠作业.cpp`、`魔仙堡lastone.cpp` | ✅ |
 | 08 | 待补充 | — | ⬜ |
 | 09 | 待补充 | — | ⬜ |
 | 10 | 待补充 | — | ⬜ |
