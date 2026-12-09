@@ -6,13 +6,9 @@
 
 ---
 
-## 运行方式
-
-双击 `index.html` 即可，不需要联网，也不需要装任何东西。
-
 ## GitHub 仓库
 
-https://github.com/LemonQueen77/NCU-Human-AI-Programming
+<https://github.com/LemonQueen77/NCU-Human-AI-Programming>
 
 ---
 
