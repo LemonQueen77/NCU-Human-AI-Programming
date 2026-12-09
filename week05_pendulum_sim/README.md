@@ -160,8 +160,41 @@ tests/      自测用例（周期 / 能量守恒 / 收敛性）
 </div>
 
 ---
-GitHub仓库链接：
-https://github.com/LemonQueen77/NCU-Human-AI-Programming
+
+## 🔗 GitHub 仓库与提交同步（作业第 2 / 3 / 4 条）
+
+| 项目 | 内容 |
+| :--- | :--- |
+| **GitHub 作品集仓库** | [LemonQueen77/NCU-Human-AI-Programming](https://github.com/LemonQueen77/NCU-Human-AI-Programming) |
+| **仓库公开 URL** | https://github.com/LemonQueen77/NCU-Human-AI-Programming |
+| **本模块路径** | `week05_pendulum_sim/` |
+| **本地分支** | `main` |
+
+> 点击上方链接可在浏览器打开课程作品集仓库，本单摆实验位于 `week05_pendulum_sim/` 目录。
+
+### 提交历史（第 3 条：≥ 3 次清晰 Commit）
+
+| # | Commit | 说明 |
+| :---: | :--- | :--- |
+| 1 | `e32a1c0` | `feat(week05): init pendulum experiment workspace` — 初始化无菌工作区 |
+| 2 | `3878ff8` | `feat(week05): add single-file pendulum simulator (native canvas)` — 单文件单摆模拟器 MVP |
+| 3 | `4e1c905` | `docs: add readme with three reflections` — 补齐实验 README 与三反思 |
+| 4 | `0985647` | `docs(week05): 完善人机协同三反思与 GitHub 仓库链接` — 按第 5 讲评分点深化三反思 |
+
+共 **4 次**清晰的规范 Commit，满足"3 次以上"要求；可在仓库目录执行 `git log --oneline` 复核。
+
+### 远端同步（第 4 条：git push）
+
+```bash
+git remote add origin https://github.com/LemonQueen77/NCU-Human-AI-Programming
+git push -u origin main
+```
+
+> 首次推送需在弹出的 GitHub 登录窗口完成授权（设备码 / 浏览器登录），属正常安全流程。
+> 同步成功后，远端 `main` 分支与本地一致，打开上方链接即可在浏览器验收作品集。
+
+---
+
 ## 人机协同三反思
 
 ### 1. 意图设计思考
